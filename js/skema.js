@@ -57,15 +57,17 @@ const kursSah = (x, cur) => (cur === 'USD' ? bil(x, 1, 1000000 * 1000000) : x ==
 const pakaiSah = (q) => bil(q, 0, Number.MAX_SAFE_INTEGER) && q <= Math.max(MAKS_BULAT, Number(MAKS_UANG));
 const hargaSumber = (s) => snapSah({ ...s, name: s.name }) && str(s.name, M.nama, 1);
 
+// waktu dibuat; catatan dari versi sebelumnya tidak punya
+const waktu = (at) => at === undefined || bil(at, 0, 1e15);
 const BENTUK = {
   job: (x) => id(x.id) && ver(x.v) && str(x.name, M.nama, 1) && (x.kind === 'karya' || x.kind === 'otomasi') && uangStr(x.price) && str(x.note, M.catatan),
   src: (x) => id(x.id) && ver(x.v) && hargaSumber(x),
   work: (x) => id(x.id) && ver(x.v) && id(x.job) && str(x.name, M.nama, 1) && satu(x.status, ['diterima', 'ditolak', 'proses']),
-  cost: (x) => id(x.id) && ver(x.v) && id(x.job) && idAtauKosong(x.work) && idAtauKosong(x.src) && snapSah(x.snap) && kursSah(x.kurs, x.snap.cur)
+  cost: (x) => waktu(x.at) && id(x.id) && ver(x.v) && id(x.job) && idAtauKosong(x.work) && idAtauKosong(x.src) && snapSah(x.snap) && kursSah(x.kurs, x.snap.cur)
     && pakaiSah(x.q1) && pakaiSah(x.q2) && satu(x.stage, ['pertama', 'revisi', 'lain']) && hariSah(x.day) && str(x.note, M.catatan)
     && bulatan(x.amount) && x.amount === String(biaya(x.snap, x.kurs, x.q1, x.q2)),
   flow: (x) => {
-    if (!(id(x.id) && ver(x.v) && id(x.job) && str(x.name, M.nama, 1) && hariSah(x.from) && hariSah(x.to) && x.to >= x.from
+    if (!(waktu(x.at) && id(x.id) && ver(x.v) && id(x.job) && str(x.name, M.nama, 1) && hariSah(x.from) && hariSah(x.to) && x.to >= x.from
       && [x.done, x.first, x.rerun, x.dup].every((n) => bil(n, 0, 1000000000)) && x.first + x.rerun + x.dup >= 1
       && idAtauKosong(x.src) && snapSah(x.snap) && kursSah(x.kurs, x.snap.cur) && pakaiSah(x.q1) && pakaiSah(x.q2))) return false;
     const h = hitungAlur(x.snap, x.kurs, x.q1, x.q2, x.first, x.rerun + x.dup);
@@ -73,14 +75,14 @@ const BENTUK = {
   },
   rule: (x) => id(x.id) && ver(x.v) && str(x.code, M.kode, 1) && str(x.topic, M.topik) && str(x.text, M.aturan, 1) && daftar(x.facts, faktaSah, MAKS_FAKTA),
   q: (x) => id(x.id) && ver(x.v) && bil(x.no, 1, 99999) && str(x.text, M.soal, 1) && idAtauKosong(x.rule),
-  round: (x) => id(x.id) && ver(x.v) && str(x.name, M.nama, 1) && hariSah(x.day),
+  round: (x) => id(x.id) && ver(x.v) && str(x.name, M.nama, 1) && hariSah(x.day) && waktu(x.at),
   ans: (x) => id(x.round) && id(x.q) && x.id === `${x.round}|${x.q}` && ver(x.v) && bil(x.no, 1, 99999) && str(x.qtext, M.soal, 1)
     && idAtauKosong(x.rid) && str(x.rcode, M.kode) && str(x.rtext, M.aturan) && daftar(x.facts, faktaSah, MAKS_FAKTA)
     && str(x.answer, M.jawaban) && satu(x.verdict, ['', 'benar', 'salah', 'tak']) && str(x.note, M.koreksi)
     && (x.answer !== '' || x.verdict === '' || x.verdict === 'tak'),
   cust: (x) => id(x.id) && ver(x.v) && str(x.text, M.pelanggan, 1) && str(x.topic, M.topik),
   test: (x) => id(x.id) && ver(x.v) && str(x.name, M.nama, 1) && str(x.job, M.uraian) && str(x.a, M.nama, 1) && str(x.b, M.nama, 1)
-    && str(x.period, M.periode) && hariSah(x.day) && typeof x.seen === 'boolean' && idAtauKosong(x.from),
+    && str(x.period, M.periode) && hariSah(x.day) && typeof x.seen === 'boolean' && idAtauKosong(x.from) && waktu(x.at),
   task: (x) => id(x.id) && ver(x.v) && id(x.test) && bil(x.no, 1, 99999) && str(x.text, M.tugas, 1) && str(x.expect, M.harapan) && typeof x.flip === 'boolean',
   res: (x) => id(x.task) && id(x.test) && (x.side === 'A' || x.side === 'B') && x.id === `${x.task}|${x.side}` && ver(x.v)
     && str(x.answer, M.jawaban) && uangStr(x.cost) && (x.dur === null || bil(x.dur, 0, 1000000000))

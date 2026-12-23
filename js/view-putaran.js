@@ -22,7 +22,7 @@ export function viewIsi(s, [id]) {
   if (!r) return tidakAda();
   const list = jawabanPutaran(s, id);
   const ada = new Map(list.map((a) => [a.no, !!a.answer]));
-  const jalankan = async (rows, timpa) => kabarImpor(await app.repo.isiJawaban(id, rows, { timpa }));
+  const jalankan = async (rows, timpa) => { const x = await app.repo.isiJawaban(id, rows, { timpa }); return { kabar: kabarImpor(x), dilewati: x.dilewati }; };
   return [
     judul(`Isi jawaban: ${r.name}`, link('Lihat hasil', `#/toko/putaran/${id}`, 'btn--small')),
     h('p', {}, `${list.filter((a) => a.answer).length} dari ${list.length} pertanyaan sudah ada jawabannya.`),
@@ -62,17 +62,23 @@ function kartu(a) {
     const aktif = a.verdict === v;
     return button(label, () => aksi(() => app.repo.nilaiJawaban(a.id, a.v, v, sidikAturan(a))), `btn--nilai ${aktif ? 'aktif' : ''}`, { id: `n-${v || 'belum'}-${a.id}`, 'aria-pressed': String(aktif), disabled: (v === 'benar' || v === 'salah') && !a.answer });
   };
+  // draf diingat bersama catatan dan jawaban asalnya: yang berubah di tempat lain tidak tertimpa atau tertempeli
+  const d = draf(`koreksi:${a.id}`, () => ({ t: a.note, asal: a.note, jawaban: a.answer }));
+  if (d.t === d.asal) Object.assign(d, { t: a.note, asal: a.note, jawaban: a.answer }); else if (d.t === a.note) d.asal = a.note;
   let koreksi = null;
-  if (a.verdict === 'salah') {
-    // draf diingat bersama catatan asalnya: mengubah penilaian tidak menguncinya, catatan dari tab lain tidak tertimpa
-    const d = draf(`koreksi:${a.id}`, () => ({ t: a.note, asal: a.note }));
-    if (d.t === d.asal) { d.t = a.note; d.asal = a.note; } else if (d.t === a.note) d.asal = a.note;
+  // isian yang belum disimpan tetap tampil walaupun penilaiannya terhapus karena jawabannya diganti
+  if (a.verdict === 'salah' || d.t !== d.asal) {
+    const diganti = d.jawaban !== a.answer;
     const basi = d.asal !== a.note;
+    const buang = button('Buang isianku', () => { buangDraf(`koreksi:${a.id}`); hooks.render(); }, 'btn--small', { id: `kb-${a.id}` });
     koreksi = h('div', { class: 'koreksi' },
       h('p', {}, h('span', { class: 'label' }, 'Aturan yang benar: '), a.rtext ? `${a.rcode}: ${a.rtext}` : 'belum ada aturannya'),
       field(`Catatan koreksi P${a.no} (boleh kosong)`, teks(`kr-${a.id}`, d, 't', { rows: '2' })),
-      basi ? [peringatan(`Catatan ini sudah diubah di tab lain menjadi: "${a.note}". Isianmu belum disimpan.`), actions(button('Buang isianku', () => { buangDraf(`koreksi:${a.id}`); hooks.render(); }, 'btn--small', { id: `kb-${a.id}` }))] : null,
-      actions(button('Simpan catatan', () => aksi(async () => { await app.repo.catatKoreksi(a.id, d.asal, d.t); buangDraf(`koreksi:${a.id}`); }, 'Catatan disimpan.'), 'btn--small', { id: `ks-${a.id}` })));
+      diganti ? [peringatan('Jawabannya sudah diganti sesudah kamu mulai mengetik. Isianmu belum disimpan. Baca jawaban yang sekarang dulu.'),
+        actions(button('Pakai catatan ini untuk jawaban sekarang', () => { d.jawaban = a.answer; d.asal = a.note; hooks.render(); }, 'btn--small', { id: `kp-${a.id}` }), buang)]
+        : basi ? [peringatan(`Catatan ini sudah diubah di tab lain menjadi: "${a.note}". Isianmu belum disimpan.`), actions(buang)] : null,
+      a.verdict === 'salah' ? null : hint('Jawaban ini belum dinilai salah. Catatan yang disimpan tampil lagi kalau kamu menilainya Salah.'),
+      actions(button('Simpan catatan', () => aksi(async () => { await app.repo.catatKoreksi(a.id, d.asal, d.t, d.jawaban); buangDraf(`koreksi:${a.id}`); }, 'Catatan disimpan.'), 'btn--small', { id: `ks-${a.id}` })));
   }
   return h('article', { class: `soal ${kelasNilai[a.verdict] || ''}`, 'aria-label': `Pertanyaan P${a.no}` },
     h('header', {}, h('h3', {}, h('span', { class: 'kode' }, `P${a.no}`), ` ${a.qtext}`)),

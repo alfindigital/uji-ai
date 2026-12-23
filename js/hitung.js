@@ -183,7 +183,7 @@ export function penjelasanP(p) {
   const n = p < 0.01 ? 'kurang dari 1%' : p > 0.99 ? 'hampir 100%' : `sekitar ${Math.round(p * 100)}%`;
   return `Arti angka p: seandainya kedua alat sebenarnya sama bagus, peluang muncul selisih sebesar ini atau lebih hanya karena kebetulan ${n}.`;
 }
-export const LANGKAH_BERIKUT = 'Langkah berikutnya: tambah tugas dari pekerjaan sehari-hari yang kemungkinan dijawab berbeda oleh kedua alat (misalnya yang sulit). Tentukan jumlahnya sebelum mulai menilai, nilai semuanya, baru buka hasilnya. Jangan menambah tugas sambil mengintip hasil sampai hasilnya sesuai harapan, karena kesimpulannya jadi tidak bisa dipercaya.';
+export const LANGKAH_BERIKUT = 'Langkah berikutnya: buat uji baru dengan tugas lebih banyak, yang kemungkinan dijawab berbeda oleh kedua alat (misalnya yang sulit). Tentukan jumlah tugasnya sebelum mulai, nilai semuanya, baru buka hasilnya. Jangan menambah tugas ke uji yang hasilnya sudah dibuka.';
 
 // Kalimat kesimpulan. Tidak pernah menyebut pemenang umum, dan ditahan selama penilaian belum selesai.
 export function kesimpulan(h, namaA, namaB) {

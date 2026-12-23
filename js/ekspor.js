@@ -3,7 +3,7 @@ import { csv } from './teks.js';
 import { tulisIsian, dolar } from './uang.js';
 import { tulisFakta } from './fakta.js';
 import { ringkasAlur, STATUS_KARYA, TAHAP, NILAI, hitungBanding, kesimpulan, bandingPutaran, ringkasTopik, bandingPeriode, tulisP, caraNilai } from './hitung.js';
-import { jawabanPutaran } from './repo.js';
+import { jawabanPutaran, urutDibuat } from './repo.js';
 
 // Uang untuk kolom CSV: rupiah dengan sampai 6 angka desimal, tanpa titik ribuan. Kosong = tidak ada.
 const uang = (n) => (n === null || n === '' || n === undefined ? '' : `${BigInt(n) < 0n ? '-' : ''}${tulisIsian(BigInt(n) < 0n ? -BigInt(n) : BigInt(n))}`);
@@ -20,7 +20,7 @@ const pakai = (x) => {
 
 export function csvBiaya(s) {
   const out = [['pekerjaan', 'tanggal', 'karya', 'status karya', 'tahap', 'sumber', 'pemakaian', 'kurs', 'biaya rupiah', 'catatan']];
-  for (const c of [...s.cost.values()].sort((a, b) => a.day.localeCompare(b.day))) {
+  for (const c of [...s.cost.values()].sort((a, b) => a.day.localeCompare(b.day) || urutDibuat(a, b))) {
     const w = s.work.get(c.work);
     out.push([s.job.get(c.job)?.name || '', c.day, w?.name || '', w ? STATUS_KARYA[w.status] : 'biaya umum', TAHAP[c.stage], c.snap.name, pakai(c), kursTulis(c), uang(c.amount), c.note]);
   }
@@ -28,7 +28,7 @@ export function csvBiaya(s) {
 }
 export function csvAlur(s) {
   const out = [['pekerjaan', 'alur', 'dari', 'sampai', 'transaksi selesai', 'jalan pertama', 'jalan ulang', 'jalan ganda', 'sumber', 'pemakaian per jalan', 'kurs', 'total rupiah', 'rupiah per transaksi selesai', 'rupiah terbuang ulang dan ganda']];
-  for (const f of [...s.flow.values()].sort((a, b) => a.from.localeCompare(b.from))) {
+  for (const f of [...s.flow.values()].sort((a, b) => a.from.localeCompare(b.from) || urutDibuat(a, b))) {
     const r = ringkasAlur(f);
     out.push([s.job.get(f.job)?.name || '', f.name, f.from, f.to, f.done, f.first, f.rerun, f.dup, f.snap.name, pakai(f), kursTulis(f), uang(r.total), uang(r.perTransaksi), uang(r.terbuang)]);
   }

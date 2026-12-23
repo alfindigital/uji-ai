@@ -3,7 +3,7 @@ import { h, button, hint, note, peringatan, actions, field, centang, dialog, dia
 import { hooks, dalamDialog, draf, jelaskan } from './ctx.js';
 import { bacaHuruf } from './teks.js';
 import { rencanaImpor, MAKS_BERKAS_CSV } from './impor.js';
-import { uraiTempel, teksSalin, catatanSalin } from './penanda.js';
+import { uraiTempel, teksSalin, catatanSalin, sisaTempel } from './penanda.js';
 import { CONTOH_CSV } from './ekspor.js';
 
 const daftarNo = (list, huruf) => list.slice(0, 40).map((n) => `${huruf}${n}`).join(', ') + (list.length > 40 ? ` dan ${list.length - 40} lagi` : '');
@@ -30,7 +30,7 @@ export function pilihCsv(id, label, pakai) {
 }
 export const contohCsv = (jenis) => button('Unduh contoh berkas CSV', () => unduh(`uji-ai-contoh-${jenis}.csv`, CONTOH_CSV[jenis], 'text/csv'), 'btn--small', { id: `contoh-${jenis}` });
 
-// jenis 'jawaban' | 'hasil'. ada: Map nomor -> sudah berisi? jalankan(rows, timpa) -> teks kabar.
+// jenis 'jawaban' | 'hasil'. ada: Map nomor -> sudah berisi? jalankan(rows, timpa) -> { kabar, dilewati }.
 export function pratinjauCsv(teksBerkas, jenis, ada, jalankan, cara = '') {
   const r = rencanaImpor(teksBerkas, jenis, new Set(ada.keys()), cara);
   if (r.fatal) { dialog('Berkas tidak bisa dipakai', h('p', {}, r.fatal), [], 'Mengerti'); return; }
@@ -50,7 +50,7 @@ export function pratinjauCsv(teksBerkas, jenis, ada, jalankan, cara = '') {
     bentrok.length ? [peringatan(`Sudah ada isinya: ${daftarNo(bentrok, huruf)}.`), centang('timpa', 'Timpa isian lama dengan isi berkas', false, (v) => { pilihan.timpa = v; }),
       hint('Kalau tidak dicentang, isian lama tetap; hanya kolom yang masih kosong yang diisi. Penilaian jawaban yang diganti dihapus.')] : null,
     r.rows.length ? h('ul', {}, r.rows.slice(0, 5).map((x) => h('li', {}, `${huruf}${x.no}: ${x.answer.slice(0, 80) || '(tanpa jawaban)'}`)), r.rows.length > 5 ? h('li', {}, `dan ${r.rows.length - 5} lagi`) : null) : null),
-  r.rows.length ? [[r.galat.length ? 'Impor yang sah' : 'Impor', () => dalamDialog(async () => hooks.kabar(await jalankan(r.rows, pilihan.timpa))).then(keAtas)]] : []);
+  r.rows.length ? [[r.galat.length ? 'Impor yang sah' : 'Impor', () => dalamDialog(async () => hooks.kabar((await jalankan(r.rows, pilihan.timpa)).kabar)).then(keAtas)]] : []);
 }
 
 function pratinjauTempel(hasil, huruf, ada, jalankan, selesai) {
@@ -79,7 +79,13 @@ function pratinjauTempel(hasil, huruf, ada, jalankan, selesai) {
     for (const x of hasil.campur) if (pilihan.campur[x.no]) rows.push({ no: x.no, answer: x.isi });
     for (const d of hasil.dobel) { const i = pilihan.dobel[d.no]; if (i) rows.push({ no: d.no, answer: d.pilihan[Number(i)] }); }
     if (!rows.length) throw new Error('Belum ada yang dipilih untuk dimasukkan.');
-    return dalamDialog(async () => { hooks.kabar(await jalankan(rows, pilihan.timpa)); selesai(); }).then(keAtas);
+    return dalamDialog(async () => {
+      const x = await jalankan(rows, pilihan.timpa);
+      const masuk = new Set(rows.map((r) => r.no).filter((no) => !x.dilewati.includes(no)));
+      const sisa = sisaTempel(hasil, huruf, masuk);
+      selesai(sisa.teks);
+      hooks.kabar(sisa.no.length ? `${x.kabar} Belum masuk dan masih ada di kotak tempel: ${daftarNo(sisa.no, huruf)}.` : x.kabar);
+    }).then(keAtas);
   }]] : []);
 }
 
@@ -94,6 +100,6 @@ export function bagianTempel({ kunci, huruf, soal, ada, pembuka, jalankan }) {
     note(catatanSalin),
     field(`2. Tempel jawabannya di sini. Dipisah hanya oleh [${huruf}1], [${huruf}2] di awal baris.`, area),
     actions(button('Periksa tempelan', () => {
-      pratinjauTempel(uraiTempel(d.t, huruf, soal), huruf, ada, jalankan, () => { d.t = ''; area.value = ''; });
+      pratinjauTempel(uraiTempel(d.t, huruf, soal), huruf, ada, jalankan, (sisa) => { d.t = sisa; area.value = sisa; });
     }, 'btn--primary', { id: 'periksa-tempel' })));
 }

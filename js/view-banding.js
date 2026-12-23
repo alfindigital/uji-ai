@@ -1,7 +1,7 @@
 // Menu Banding: uji dua alat, isi hasil, penilaian buta, hasil, beku, dan antarperiode.
 import { h, button, link, hint, note, peringatan, actions, judul, section, field, teks, pilih, halaman, panjang, table, unduh, dialog, tanggalIsian } from './ui.js';
 import { app, aksi, draf, formulir, tanyaHapus, hooks, pergi, dalamDialog } from './ctx.js';
-import { tugasUji, hasilUji } from './repo.js';
+import { tugasUji, hasilUji, urutDibuat } from './repo.js';
 import { hitungBanding, kesimpulan, caraNilai, tulisP, penjelasanP, LANGKAH_BERIKUT, tulisDurasi, sebutNama, bandingPeriode } from './hitung.js';
 import { rupiah, tulisIsian } from './uang.js';
 import { csvAlat, csvHasilBanding, csvAntarPeriode } from './ekspor.js';
@@ -47,7 +47,7 @@ function formBekuBaru(beku) {
 }
 
 export function viewBanding(s) {
-  const tests = [...s.test.values()].sort((a, b) => b.day.localeCompare(a.day) || b.id.localeCompare(a.id));
+  const tests = [...s.test.values()].sort((a, b) => b.day.localeCompare(a.day) || urutDibuat(b, a));
   const beku = [...s.beku.values()].sort((a, b) => b.at - a.at);
   const d = draf('antar', () => ({ lama: '', baru: '' }));
   const opsi = [...beku.map((b) => [b.id, `Beku: ${b.name} (${tulisHari(b.day)})`]), ...tests.map((t) => [t.id, `Uji: ${t.name} ${t.period}`])];
@@ -137,7 +137,7 @@ export function viewIsiUji(s, [id]) {
   const side = d.side === 'B' ? 'B' : 'A';
   const peta = new Map(res.filter((r) => r.side === side).map((r) => [r.task, r]));
   const ada = new Map(tasks.map((x) => [x.no, !!peta.get(x.id)?.answer]));
-  const jalankan = async (rows, timpa) => kabarHasil(await app.repo.isiHasil(id, side, rows.map((r) => ({ cost: null, dur: null, ...r })), { timpa }));
+  const jalankan = async (rows, timpa) => { const x = await app.repo.isiHasil(id, side, rows.map((r) => ({ cost: null, dur: null, ...r })), { timpa }); return { kabar: kabarHasil(x), dilewati: x.dilewati }; };
   return [
     judul('Isi jawaban', ke(id)),
     h('div', { class: 'actions pilih-sisi', role: 'group', 'aria-label': 'Alat yang sedang diisi' }, ['A', 'B'].map((x) => button(`${x} = ${t[x.toLowerCase()]}`, () => { d.side = x; hooks.render(); }, `btn--nilai ${side === x ? 'aktif' : ''}`, { id: `sisi-${x}`, 'aria-pressed': String(side === x) }))),

@@ -1,6 +1,7 @@
 // Menu Biaya: pekerjaan, sumber biaya, karya, catatan percobaan, dan alur otomasi.
 import { h, button, link, hint, note, peringatan, actions, judul, section, field, teks, pilih, radio, table, halaman, tanggalIsian, unduh } from './ui.js';
 import { app, aksi, draf, formulir, tanyaHapus, hooks, pergi, idBaru } from './ctx.js';
+import { urutDibuat } from './repo.js';
 import { rupiah, dolar, angka, persen, rincianPas, tulisIsian, JENIS_SUMBER } from './uang.js';
 import { ringkasKarya, ringkasAlur, STATUS_KARYA, TAHAP } from './hitung.js';
 import { tulisHari } from './tanggal.js';
@@ -209,7 +210,7 @@ function halamanKarya(s, job) {
       })), hooks.render) : h('p', {}, 'Belum ada karya. Satu karya = satu hasil yang bisa diterima atau ditolak pemesan.')),
     section('Catatan percobaan',
       actions(button('Catat biaya', () => formBiaya(job, null), 'btn--primary', { id: 'biaya-baru' })),
-      costs.length ? halaman([...costs].sort((a, b) => b.day.localeCompare(a.day) || b.id.localeCompare(a.id)), tampilan, `c:${job.id}`, 20, (isi) => h('ul', { class: 'daftar' }, isi.map((c) => h('li', {},
+      costs.length ? halaman([...costs].sort((a, b) => b.day.localeCompare(a.day) || urutDibuat(b, a)), tampilan, `c:${job.id}`, 20, (isi) => h('ul', { class: 'daftar' }, isi.map((c) => h('li', {},
         h('span', { class: 'utama' }, rupiah(c.amount)), h('span', { class: 'ket' }, `${tulisHari(c.day)}, ${TAHAP[c.stage].toLowerCase()}, ${s.work.get(c.work)?.name || 'biaya umum'}. ${c.snap.name}${c.snap.cur === 'USD' ? `, kurs ${rupiah(c.kurs)}` : ''}${c.note ? `. ${c.note}` : ''}`),
         actions(button('Ubah', () => formBiaya(job, c), 'btn--small', { id: `cu-${c.id}` }),
           button('Hapus', () => tanyaHapus('Hapus catatan biaya?', `${rupiah(c.amount)}, ${tulisHari(c.day)}.`, () => app.repo.hapusBiaya(c.id, c.v)), 'btn--small btn--danger', { id: `ch-${c.id}` }))))), hooks.render)
@@ -218,7 +219,7 @@ function halamanKarya(s, job) {
 }
 
 function halamanOtomasi(s, job) {
-  const flows = dari(s, 'flow', job.id).sort((a, b) => (a.from === b.from ? a.id.localeCompare(b.id) : a.from.localeCompare(b.from)));
+  const flows = dari(s, 'flow', job.id).sort((a, b) => a.from.localeCompare(b.from) || urutDibuat(a, b));
   const baris = flows.map((f) => ({ f, r: ringkasAlur(f) }));
   const terbuang = (r) => (r.terbuang === null ? 'tidak dihitung' : rupiah(r.terbuang));
   const per = (r) => (r.perTransaksi === null ? 'belum ada transaksi selesai' : rupiah(r.perTransaksi));

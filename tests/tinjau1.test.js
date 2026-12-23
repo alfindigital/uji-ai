@@ -25,10 +25,10 @@ test('S2: catatan koreksi tersimpan sesudah nilai diubah sendiri; catatan dari t
   const ambil = async () => (await repo.muat()).ans.get(id);
   const asal = (await ambil()).note;
   for (const v of ['tak', 'salah']) await repo.nilaiJawaban(id, (await ambil()).v, v);
-  await repo.catatKoreksi(id, asal, 'catatanku');
+  await repo.catatKoreksi(id, asal, 'catatanku', 'a');
   assert.equal((await ambil()).note, 'catatanku');
-  await lain.catatKoreksi(id, 'catatanku', 'dari tab lain');
-  await assert.rejects(repo.catatKoreksi(id, 'catatanku', 'basi'), /tab lain/);
+  await lain.catatKoreksi(id, 'catatanku', 'dari tab lain', 'a');
+  await assert.rejects(repo.catatKoreksi(id, 'catatanku', 'basi', 'a'), /tab lain/);
   assert.equal((await ambil()).note, 'dari tab lain');
 });
 
@@ -56,6 +56,5 @@ test('R4: angka p dijelaskan dengan kalimat awam dan ada langkah berikutnya', ()
   assert.equal(H.penjelasanP(null), '');
   assert.match(H.penjelasanP(0.2265625), /sama bagus.*kebetulan.*23%/);
   assert.match(H.penjelasanP(0.0000001), /kurang dari 1%/);
-  assert.match(H.LANGKAH_BERIKUT, /tambah tugas/i);
-  assert.match(H.LANGKAH_BERIKUT, /[Jj]angan .*sampai hasilnya sesuai harapan/);
+  assert.match(H.LANGKAH_BERIKUT, /uji baru/);
 });

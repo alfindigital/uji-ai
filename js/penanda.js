@@ -14,7 +14,7 @@ export const catatanSalin = 'Menjawab banyak pertanyaan dalam satu obrolan bisa 
 // huruf: 'P' atau 'T'. soal: [{ no, text }] yang dikenal.
 export function uraiTempel(teks, huruf, soal) {
   // awalan daftar atau kutipan dari salinan obrolan: "- ", "* ", "> ", "1. ", "**", "###"
-  const pola = new RegExp(`^(?:[ \\t]*(?:[-*>\u2022+]|\\d{1,3}[.)](?=[ \\t])))*[ \\t]*(\\*\\*|__|#{1,6}[ \\t]*)?\\[[ \\t]*${huruf}[ \\t]*(\\d{1,5})[ \\t]*\\](\\*\\*|__)?[ \\t]*(?::(?![=/()])[ \\t]*)?(\\*\\*|__)?`, 'i');
+  const pola = new RegExp(`^(?:[ \\t]*(?:>|[-*+\u2022](?=[ \\t])|\\d{1,3}[.)](?=[ \\t])))*[ \\t]*((?:\\*\\*|__|#{1,6})[ \\t]*)?\\[[ \\t]*${huruf}[ \\t]*(\\d{1,5})[ \\t]*\\](\\*\\*|__)?[ \\t]*(?::(?![=/()])[ \\t]*)?(\\*\\*|__)?`, 'i');
   // penanda yang tersisa di tengah jawaban: mungkin dua jawaban menyatu
   const sisipan = new RegExp(`\\[\\s*${huruf}\\s*\\d{1,5}\\s*\\]`, 'i');
   const bagian = [];
@@ -25,7 +25,9 @@ export function uraiTempel(teks, huruf, soal) {
     if (m) {
       let sisa = baris.slice(m[0].length);
       // "**[P1] pertanyaan**": penutup tebal milik penanda, bukan milik jawaban
-      if ((m[1] === '**' || m[1] === '__') && !m[3] && !m[4] && sisa.endsWith(m[1])) sisa = sisa.slice(0, -2);
+      // hanya penutup yang tidak punya pasangan di dalam isinya ("**[P1] **tebal** sekali**")
+      const tanda = m[1]?.trim();
+      if ((tanda === '**' || tanda === '__') && !m[3] && !m[4] && sisa.trimEnd().endsWith(tanda) && sisa.split(tanda).length % 2 === 0) sisa = sisa.trimEnd().slice(0, -2);
       kini = { no: Number(m[2]), baris: [sisa] };
       bagian.push(kini);
     } else if (kini) kini.baris.push(baris);
@@ -57,4 +59,17 @@ export function uraiTempel(teks, huruf, soal) {
   }
   const hilang = soal.filter((x) => !per.has(x.no)).map((x) => x.no);
   return { jawaban, campur, dobel, takDikenal, kosong, hilang, mirip, luar: bersih(luar.join('\n')), ada: bagian.length };
+}
+
+// Bagian tempelan yang TIDAK masuk dikembalikan ke kotak, supaya tidak hilang.
+// hasil = keluaran uraiTempel; masuk = Set nomor yang benar-benar dimasukkan.
+export function sisaTempel(hasil, huruf, masuk) {
+  const tahan = [
+    ...[...hasil.jawaban, ...hasil.campur].filter((x) => !masuk.has(x.no)).map((x) => [x.no, x.isi]),
+    ...hasil.dobel.filter((d) => !masuk.has(d.no)).flatMap((d) => d.pilihan.map((isi) => [d.no, isi])),
+    ...hasil.takDikenal.flatMap((x) => x.isi.split('\n---\n').map((isi) => [x.no, isi])),
+  ].sort((a, b) => a[0] - b[0]);
+  if (!tahan.length) return { teks: '', no: [] };
+  const baris = tahan.map(([no, isi]) => `[${huruf}${no}] ${isi}`);
+  return { teks: [...(hasil.luar ? [hasil.luar] : []), ...baris].join('\n'), no: [...new Set(tahan.map(([no]) => no))] };
 }

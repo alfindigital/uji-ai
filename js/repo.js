@@ -55,7 +55,10 @@ export function tampilJawaban(s, a) {
 }
 export const jawabanPutaran = (s, round) => [...s.ans.values()].filter((a) => a.round === round).map((a) => tampilJawaban(s, a)).sort((a, b) => a.no - b.no);
 // tanggal, lalu waktu dibuat (id diawali waktu)
-export const putaranUrut = (s) => [...s.round.values()].sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id));
+// urutan menurut waktu dibuat; catatan lama tanpa `at` dianggap paling tua
+export const urutDibuat = (a, b) => (a.at || 0) - (b.at || 0) || a.id.localeCompare(b.id);
+export const putaranUrut = (s) => [...s.round.values()].sort((a, b) => a.day.localeCompare(b.day) || urutDibuat(a, b));
+const BERWAKTU = new Set(['round', 'test', 'cost', 'flow']);
 export const tugasUji = (s, test) => [...s.task.values()].filter((t) => t.test === test).sort((a, b) => a.no - b.no);
 export const hasilUji = (s, test) => [...s.res.values()].filter((r) => r.test === test);
 
@@ -159,8 +162,14 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
   };
   // Ubah catatan yang sudah ada: versinya harus sama dengan yang dilihat. Baru: id dari pemanggil (ketukan dobel
   // memakai id yang sama). baru(x) -> catatan tanpa v.
-  async function simpan(w, s, store, f, susun) {
+  async function simpan(w, s, store, f, buat) {
     const lama = s[store].get(f.id);
+    const susun = (l) => {
+      const x = buat(l);
+      if (!BERWAKTU.has(store)) return x;
+      const at = l ? l.at : now();
+      return at === undefined ? x : { ...x, at };
+    };
     if (f.v !== undefined && f.v !== null) {
       if (!lama || lama.v !== f.v) tolak(BASI);
     } else if (lama) {
@@ -362,7 +371,7 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       if (s.round.size >= BATAS.round) tolak(`Sudah ${BATAS.round} putaran. Unduh cadangan, lalu hapus putaran lama.`);
       if (!s.q.size) tolak('Isi dulu daftar pertanyaan uji.');
       const nama = isian(name, M.nama, 'Nama putaran');
-      await w.put('round', { id, v: 1, name: nama, day: tanggal(day, 'Tanggal putaran') });
+      await w.put('round', { id, v: 1, name: nama, day: tanggal(day, 'Tanggal putaran'), at: now() });
       await w.banyak('ans', soalUrut(s).map((q) => barisBaru(s, id, q)));
       return { hasil: id };
     }),
@@ -425,9 +434,10 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       await w.put('ans', { ...x, verdict, v: a.v + 1 });
       return {};
     }),
-    // asal = catatan yang terlihat saat mulai mengetik. Hanya catatan yang berubah di tempat lain yang menolak.
-    catatKoreksi: (id, asal, teks) => tulis(async (w, s) => {
+    // asal = catatan dan jawaban = jawaban yang terlihat saat mulai mengetik. Yang berubah di tempat lain menolak.
+    catatKoreksi: (id, asal, teks, jawaban) => tulis(async (w, s) => {
       const a = ambil(s, 'ans', id, 'Baris jawaban');
+      if (a.answer !== jawaban) tolak('Jawabannya sudah diganti (mungkin di tab lain), jadi catatan tidak disimpan. Isianmu masih ada.');
       const note = panjang(teks, M.koreksi, 'Catatan koreksi');
       if (note === a.note) return { tetap: true };
       if (a.note !== asal) tolak('Catatan ini sudah diubah (mungkin di tab lain). Isianmu belum disimpan.');
@@ -592,7 +602,7 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       const a = isian(f.a, M.nama, 'Nama alat A');
       const bb = isian(f.b, M.nama, 'Nama alat B');
       if (kunci(a) === kunci(bb)) tolak('Nama alat A dan B harus berbeda.');
-      await w.put('test', { id: f.id, v: 1, name: isian(f.name, M.nama, 'Nama uji'), job: b.copy.test.job, a, b: bb, period: isian(f.period, M.periode, 'Periode', false), day: tanggal(f.day), seen: false, from: beku });
+      await w.put('test', { id: f.id, v: 1, name: isian(f.name, M.nama, 'Nama uji'), job: b.copy.test.job, a, b: bb, period: isian(f.period, M.periode, 'Periode', false), day: tanggal(f.day), seen: false, from: beku, at: now() });
       const acak = crypto.getRandomValues(new Uint8Array(b.copy.tasks.length || 1));
       await w.banyak('task', b.copy.tasks.map((t, i) => ({ id: newId(), v: 1, test: f.id, no: t.no, text: t.text, expect: t.expect, flip: (acak[i] & 1) === 1 })));
       return { hasil: f.id };
