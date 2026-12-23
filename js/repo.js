@@ -23,6 +23,7 @@ export const hurufTerpakai = (s) => {
 };
 const ingatan = new WeakMap();
 const hurufSatu = (store, r) => {
+  if (!r) return 0;
   if (store !== 'beku') return huruf(store, r);
   if (!ingatan.has(r)) ingatan.set(r, huruf(store, r));
   return ingatan.get(r);

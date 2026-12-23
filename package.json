@@ -1,0 +1,13 @@
+{
+  "name": "uji-ai",
+  "version": "1.0.0",
+  "description": "Biaya AI per karya, periksa jawaban chatbot toko, dan banding dua alat, di satu perangkat, tanpa server.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node tools/test.js",
+    "start": "node tools/serve.js",
+    "icons": "node tools/make-icons.js"
+  }
+}
