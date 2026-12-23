@@ -8,7 +8,7 @@ Tiga alat untuk orang yang memakai AI dalam pekerjaannya. Semuanya jalan di satu
 - **Uji jawaban toko.** Apakah jawaban chatbot toko sesuai dengan aturan tokomu, dan mana yang harus dikoreksi.
 - **Banding dua alat.** Dari tugas yang sama, seberapa sering alat A dan alat B menjawab benar, serta biaya dan lamanya.
 
-Aplikasi ini tidak menilai jawaban. Ia memberi saran berdasarkan angka dan kata, dan keputusan benar atau salah selalu kamu yang menekan. Harga AI juga tidak disimpan di aplikasi: kamu mengetiknya sendiri, jadi cek halaman harga resminya.
+Aplikasi ini tidak menilai jawaban dan tidak menyarankan penilaian. Ia hanya menunjukkan angka dan kata yang tertulis, lalu keputusan benar atau salah kamu yang menekan. Harga AI juga tidak disimpan di aplikasi: kamu mengetiknya sendiri, jadi cek halaman harga resminya.
 
 Klik "Lihat data contoh" di halaman awal untuk melihat isinya lebih dulu. Data contoh disimpan terpisah dari datamu.
 
@@ -56,8 +56,10 @@ Aplikasi memberi peringatan mulai 90 persen. Teks yang terlalu panjang ditolak d
 ## Keputusan yang diambil
 
 - Fakta aturan diketik satu per baris (misalnya `7 hari`, `Rp25.000`, `jam 09.00-17.00`, `wajib: garansi`, `larang: gratis`).
-- Saran "cocok" atau "beda" hanya keluar kalau **seluruh** jawaban berisi kata yang dikenal aplikasi: sapaan, kata umum, satuan, dan kata dari kalimat aturan serta topiknya. Satu kata asing, kata sangkalan, syarat, pembanding, rentang, atau angka kedua berarti "baca sendiri". Akibatnya banyak jawaban wajar juga jadi "baca sendiri"; itu disengaja.
-- Tulis kalimat aturan dan topik memakai kata yang biasa dipakai chatbotmu, supaya lebih banyak jawaban bisa diberi saran.
+- Aplikasi tidak menyarankan benar atau salah. Percobaan memakai daftar kata dibuang karena sering keliru pada kalimat yang angkanya sama tetapi maksudnya lain ("min 7 hari", diskon member dan non member tertukar).
+- Yang ditunjukkan per fakta: sebutan yang tertulis di jawaban (disorot), dan apakah angkanya sama dengan aturan. Angka yang sama belum berarti jawabannya betul.
+- Kalau bacaannya ragu (rentang seperti "3 s.d. 7 hari", majemuk seperti "25 ribu 500", "setengah", "H+7"), yang tampil potongan teks aslinya dan tidak pernah disebut sama. Minggu dihitung 7 hari, "7x24 jam" 7 hari; jam biasa, hari kerja, dan bulan tidak disamakan dengan hari.
+- Saringan "Angka berbeda atau tidak ditemukan" hanya membantu urutan membaca.
 - Banding dua alat hanya memakai rupiah untuk biaya.
 - Tempel jawaban banding memakai penanda `[T1]`, jawaban toko memakai `[P1]`. Penanda hanya dibaca di awal baris.
 - Nomor pertanyaan tidak bisa diganti sesudah masuk putaran, dan tidak dipakai ulang.
@@ -66,7 +68,7 @@ Aplikasi memberi peringatan mulai 90 persen. Teks yang terlalu panjang ditolak d
 
 ## Kelemahan yang diketahui
 
-- Saran dari angka dan kata, bukan dari makna. Kalimat yang lolos tetap bisa salah dengan cara yang tidak terduga. Baca jawabannya.
+- Pencari angka dan kata tidak paham makna. Ia bisa melewatkan angka yang ditulis tidak lazim, misalnya angka tanpa satuan ("diskon 10 aja") atau salah ketik. "Tidak ditemukan" bukan berarti tidak ada. Baca jawabannya.
 - Penilaian buta hanya sekuat ingatanmu: kalau kamu sendiri yang mengetik jawabannya, kamu mungkin mengenali alatnya. Nama alat yang muncul di dalam jawaban diperingatkan, gaya bahasanya tidak.
 - Menjawab banyak pertanyaan dalam satu obrolan bisa berbeda dari menanyakannya satu per satu.
 - Uji tanda dengan sedikit tugas hampir selalu berakhir "belum cukup bukti". Perbedaan kecil butuh banyak tugas.

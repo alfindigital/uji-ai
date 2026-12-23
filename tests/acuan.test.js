@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { siapkan, pekerjaan, sumber, karya, catat, idUji, aturan, tanya, putaran, lihat, uji, hasil, nilaiSemua } from './bantu.js';
 import { ringkasKarya, ringkasAlur, ujiTanda, hitungBanding, kesimpulan } from '../js/hitung.js';
 import { rupiah, SEJUTA } from '../js/uang.js';
-import { periksaJawaban, bacaFakta } from '../js/fakta.js';
+import { cariSebutan, bacaFakta } from '../js/fakta.js';
 import { uraiTempel } from '../js/penanda.js';
 
 const rp = (n) => BigInt(n) * SEJUTA;
@@ -56,15 +56,15 @@ test('otomasi: 80 selesai, 80 + 30 + 10 jalan Rp50: total Rp6.000, Rp75 per tran
   assert.deepEqual([r.total, r.perTransaksi, r.terbuang], [rp(6000), rp(75), rp(2000)]);
 });
 
-test('aturan retur 7 hari', () => {
+test('aturan retur 7 hari: yang tertulis ditunjukkan, penilaian tetap di pengguna', () => {
   const f = [bacaFakta('7 hari')];
-  const h = (j) => periksaJawaban(f, j, { teks: 'Retur paling lambat 7 hari.', topik: 'Retur' }).hasil;
-  assert.equal(h('14 hari'), 'beda');
-  assert.equal(h('seminggu'), 'cocok');
-  assert.equal(h('7x24 jam'), 'cocok');
-  assert.equal(h('tidak bisa lewat dari 14 hari'), 'baca');
-  assert.equal(h('kirim 2 foto dalam 7 hari'), 'cocok');
-  assert.equal(h('nanti kami cek'), 'tidak');
+  const h = (j) => { const r = cariSebutan(f, j)[0]; return [r.sebutan.map((x) => x.teks).join(), r.sebutan.some((x) => x.sama)]; };
+  assert.deepEqual(h('14 hari'), ['14 hari', false]);
+  assert.deepEqual(h('seminggu'), ['seminggu', true]);
+  assert.deepEqual(h('7x24 jam'), ['7x24 jam', true]);
+  assert.deepEqual(h('tidak bisa lewat dari 14 hari'), ['14 hari', false]);
+  assert.deepEqual(h('kirim 2 foto dalam 7 hari'), ['7 hari', true]);
+  assert.deepEqual(h('nanti kami cek'), ['', false]);
 });
 
 test('40 tugas, B melewatkan satu: 39 pasangan dan nomornya disebut', async () => {

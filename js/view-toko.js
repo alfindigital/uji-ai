@@ -42,7 +42,7 @@ export function viewToko(s) {
   const opsi = rounds.map((r) => [r.id, `${r.name} (${tulisHari(r.day)})`]);
   return [
     judul('Jawaban Toko'),
-    hint('Periksa apakah jawaban chatbot toko sesuai aturan toko. Saran aplikasi dari angka dan kata, bukan dari makna. Kamu yang menilai.'),
+    hint('Periksa apakah jawaban chatbot toko sesuai aturan toko. Aplikasi hanya menunjukkan angka dan kata yang tertulis di jawaban. Kamu yang menilai.'),
     h('ol', { class: 'langkah' },
       h('li', {}, link(`Aturan toko (${s.rule.size})`, '#/toko/aturan')),
       h('li', {}, link(`Pertanyaan uji (${s.q.size})`, '#/toko/tanya'))),

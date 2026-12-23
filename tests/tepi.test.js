@@ -350,11 +350,10 @@ test('lewat tengah malam: hari ini ikut jam; id berurutan menurut waktu', () => 
   assert.deepEqual([...ids].sort(), ids);
 });
 
-test('lama dalam jam: angka lain ditandai beda, angka sama cocok', async () => {
-  const { bacaFakta, periksaJawaban } = await import('../js/fakta.js');
+test('lama dalam jam: angka ditunjukkan apa adanya, titik yang menempel ke kata tidak memutus rentang', async () => {
+  const { bacaFakta, cariSebutan } = await import('../js/fakta.js');
   const facts = [bacaFakta('2 jam')];
-  assert.equal(periksaJawaban(facts, 'Dibalas dalam 3 jam.', { teks: 'Chat dibalas dalam 2 jam.' }).hasil, 'beda');
-  assert.equal(periksaJawaban(facts, 'Dibalas dalam 2 jam.', { teks: 'Chat dibalas dalam 2 jam.' }).hasil, 'cocok');
-  // titik menempel ke kata: kedua ujung rentang tetap terbaca, jadi tidak disebut cocok
-  assert.equal(periksaJawaban([bacaFakta('5 hari')], 'Ready.3-5 hari').hasil, 'banyak');
+  assert.equal(cariSebutan(facts, 'Dibalas dalam 3 jam.')[0].keterangan, 'Di jawaban tertulis: 3 jam.');
+  assert.match(cariSebutan(facts, 'Dibalas dalam 2 jam.')[0].keterangan, /angka yang sama/);
+  assert.equal(cariSebutan([bacaFakta('5 hari')], 'Ready.3-5 hari')[0].keterangan, 'Di jawaban tertulis: 3-5 hari.');
 });

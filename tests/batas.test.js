@@ -5,7 +5,7 @@ import { siapkan, pekerjaan, sumber, catat, aturan, tanya, putaran, uji, hasil, 
 import { BATAS, M, BYTE, MAKS_BERKAS, STORES, sah, huruf } from '../js/skema.js';
 import { idBaru, jawabanPutaran } from '../js/repo.js';
 import { susunCadangan, bacaCadangan, cekBatas } from '../js/cadangan.js';
-import { periksaJawaban, bacaFakta, MAKS_FAKTA } from '../js/fakta.js';
+import { cariSebutan, bacaFakta, MAKS_FAKTA } from '../js/fakta.js';
 import { ringkasPutaran } from '../js/hitung.js';
 
 const E = (n) => '€'.repeat(n); // 3 byte per huruf, kasus terburuk
@@ -134,8 +134,8 @@ test('jawaban 20.000 huruf diperiksa cepat', () => {
   assert.ok(facts.every((f) => f.t));
   for (const isi of ['1 hari ', 'tidak ada 12.500 rupiah ', 'jam 9 sampai 17. ', 'a', '1', '1.', '1,', '1 - 1 - ', 'dua ratus ']) {
     const t = Date.now();
-    const h = periksaJawaban(facts, isi.repeat(Math.ceil(20000 / isi.length)).slice(0, 20000));
-    assert.equal(h.rinci.length, facts.length);
+    const h = cariSebutan(facts, isi.repeat(Math.ceil(20000 / isi.length)).slice(0, 20000));
+    assert.equal(h.length, facts.length);
     assert.ok(Date.now() - t < 1500, `${isi}: ${Date.now() - t} ms`);
   }
 });

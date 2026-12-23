@@ -1,68 +1,135 @@
-// Fakta yang bisa dicek di aturan toko, dan pembacaan jawaban chatbot terhadapnya. Murni.
-// Hasilnya HANYA saran. Kalau ragu (ingkar, pengecualian, lebih dari satu angka), jawabannya "baca sendiri".
+// Fakta di aturan toko, dan pencari sebutannya di jawaban chatbot. Murni.
+// Aplikasi TIDAK menilai jawaban. Ia hanya menunjukkan angka dan kata yang tertulis; yang menilai manusia.
 import { rapikan, kunci } from './teks.js';
 
-// ---------- angka yang ditulis dengan kata ----------
-const DIGIT = { satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9 };
-const SE = { sepuluh: 10, sebelas: 11, seratus: 100 };
-const SATUAN_SE = { sehari: 'hari', seminggu: 'minggu', sepekan: 'minggu', sebulan: 'bulan', setahun: 'tahun', sejam: 'jam', semenit: 'menit', seribu: 'ribu', sejuta: 'juta' };
-
-function angkaKata(s) {
-  s = s.replace(/(?<![a-z-])(sehari|seminggu|sepekan|sebulan|setahun|sejam|semenit|seribu|sejuta)(?![a-z]|-[a-z])/g, (m) => `1 ${SATUAN_SE[m]}`);
-  const kata = /(?<![a-z-])((?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|belas|puluh|ratus)(?:\s+(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|belas|puluh|ratus))*)(?![a-z]|-[a-z])/g;
-  return s.replace(kata, (m) => {
-    let total = 0;
-    let kini = 0;
-    for (const w of m.split(/\s+/)) {
-      if (DIGIT[w]) { if (kini % 10) return m; kini += DIGIT[w]; }
-      else if (w === 'sepuluh' || w === 'sebelas') kini += SE[w];
-      else if (w === 'seratus') total += 100;
-      else if (w === 'belas') { if (!(kini >= 2 && kini <= 9)) return m; kini += 10; }
-      else if (w === 'puluh') { if (!(kini >= 2 && kini <= 9)) return m; kini *= 10; }
-      else if (w === 'ratus') { if (!(kini >= 2 && kini <= 9)) return m; total += kini * 100; kini = 0; }
-    }
-    return String(total + kini);
-  });
+// ---------- potongan teks beserta posisinya di teks asli ----------
+function potong(teks) {
+  const out = [];
+  for (const m of String(teks).matchAll(/\d{1,2}:\d{2}(?!\d)|\p{Nd}+(?:[.,]\p{Nd}+)*|\p{L}+|\S/gu)) {
+    const w = m[0].normalize('NFKC').toLocaleLowerCase('id').replace(/[\u2012-\u2015\u2212]/g, '-');
+    out.push({ a: m.index, b: m.index + m[0].length, w });
+  }
+  // tanda tebal dan miring dibuang, kecuali di antara dua angka ("7*24")
+  return out.filter((t, i) => !/^[*_`~]$/.test(t.w) || (t.w !== '_' && /^\d/.test(out[i - 1]?.w || '') && /^\d/.test(out[i + 1]?.w || '')));
 }
 
-export function siapkan(teks) {
-  let s = String(teks).normalize('NFKC').toLocaleLowerCase('id').replace(/[\u2012-\u2015\u2212]/g, '-');
-  s = s.replace(/(?<![a-z])s\s*\.\s*d(?![a-z])\s*\.?/g, 's/d');
-  s = s.replace(/[*_`~]+/g, ' ').replace(/\b(rp|pkl|pk|hr|bln|thn)\.\s*/g, '$1 ');
-  // "ready.3-5 hari": titik yang menempel ke kata bukan bagian angka
-  s = s.replace(/([a-z])([.,])(?=\d)/g, '$1$2 ');
-  s = angkaKata(s);
-  // "7 (tujuh) hari" sesudah diubah menjadi "7 (7) hari"
-  s = s.replace(/(\d+)\s*\(\s*\1\s*(ribu|juta)?\s*\)\s*/g, (m, n, x) => `${n} ${x ? `${x} ` : ''}`);
-  return s;
-}
-
-export function pecahKalimat(teks) {
-  return String(teks).replace(/(?<![a-z])s\s*\.\s*d(?![a-z])\s*\.?/gi, 's/d').replace(/\b(rp|no|pkl|pk|hr|bln|thn|dll|dsb|yg)\.\s*/gi, '$1 ').split(/(?<=[.!?;])\s+|\n+/).map((x) => x.trim()).filter((x) => /[\p{L}\p{N}]/u.test(x));
-}
-
-// ---------- angka bersatuan ----------
-// Nilai disimpan seperseribu. dim: hari, hk (hari kerja), bulan, menit, jk (jam kerja), rp, persen, jam (pukul), x (satuan sendiri).
-const NUM = '\\d+(?:[.,]\\d+)*';
-// hanya mulai di awal angka: tanpa ini rentetan "1.1.1..." panjang diperiksa dari tiap digit (lambat sekali)
-const AWAL = '(?<!\\d)(?<!\\d[.,])';
+const SATU = { satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9 };
+const KATA_ANGKA = new Set([...Object.keys(SATU), 'sepuluh', 'sebelas', 'seratus', 'belas', 'puluh', 'ratus']);
+const SE_SATUAN = { sehari: 'hari', seminggu: 'minggu', sepekan: 'pekan', sebulan: 'bulan', setahun: 'tahun', sejam: 'jam', semenit: 'menit' };
+const PENGALI = { ribu: 1e3, rb: 1e3, k: 1e3, juta: 1e6, jt: 1e6, miliar: 1e9 };
 const SATUAN = {
-  'hari kerja': ['hk', 1], 'jam kerja': ['jk', 1], hari: ['hari', 1], hr: ['hari', 1], minggu: ['hari', 7], pekan: ['hari', 7],
-  bulan: ['bulan', 1], bln: ['bulan', 1], tahun: ['bulan', 12], thn: ['bulan', 12], jam: ['menit', 60], menit: ['menit', 1], mnt: ['menit', 1],
+  hari: ['hari', 1], hr: ['hari', 1], minggu: ['hari', 7], pekan: ['hari', 7], bulan: ['bulan', 1], bln: ['bulan', 1],
+  tahun: ['bulan', 12], thn: ['bulan', 12], jam: ['menit', 60], menit: ['menit', 1], mnt: ['menit', 1],
 };
-const U = 'hari kerja|jam kerja|hari|hr|minggu|pekan|bulan|bln|tahun|thn|jam|menit|mnt';
-const PENGALI = { ribu: 1000, rb: 1000, k: 1000, juta: 1000000, jt: 1000000, miliar: 1000000000 };
-const M = 'ribu|rb|k|juta|jt|miliar';
 export const LAMA = ['hari', 'hk', 'bulan', 'menit', 'jk'];
+const digit = (w) => /^\d/.test(w);
 
-// "25.000" -> 25000, "1,5" -> 1.5. "25,000" tidak jelas -> lemah.
-function nilai(t) {
-  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return { n: Number(t.replace(/\./g, '').replace(',', '.')), lemah: false };
-  if (/^\d{1,3}(,\d{3})+$/.test(t)) return { n: Number(t.replace(/,/g, '')), lemah: true };
-  if (/^\d+([.,]\d+)?$/.test(t)) return { n: Number(t.replace(',', '.')), lemah: false };
-  return { n: NaN, lemah: true };
+// "25.000" -> 25000, "1,5" -> 1.5. "25,000" dan "1.5.2" tidak jelas -> NaN.
+function nilaiDigit(w) {
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(w)) return Number(w.replace(/\./g, '').replace(',', '.'));
+  if (/^\d{1,3}(,\d{3})+$/.test(w)) return NaN;
+  return /^\d+([.,]\d+)?$/.test(w) ? Number(w.replace(',', '.')) : NaN;
 }
-const waktuSah = (h, m) => (h >= 0 && h < 24 && m >= 0 && m < 60 ? h * 60 + m : null);
+
+function nilaiKata(list) {
+  let total = 0;
+  let kini = 0;
+  for (const w of list) {
+    if (SATU[w]) { if (kini % 10) return NaN; kini += SATU[w]; }
+    else if (w === 'sepuluh') kini += 10;
+    else if (w === 'sebelas') kini += 11;
+    else if (w === 'seratus') total += 100;
+    else {
+      if (!(kini >= 2 && kini <= 9)) return NaN;
+      if (w === 'belas') kini += 10;
+      else if (w === 'puluh') kini *= 10;
+      else { total += kini * 100; kini = 0; }
+    }
+  }
+  return total + kini;
+}
+
+// "satu-satunya", "sehari-hari": kata ulang, bukan angka
+const kataUlang = (T, i) => T[i + 1]?.w === '-' && T[i + 1].a === T[i].b && !!T[i + 2] && T[i + 2].a === T[i + 1].b && /^\p{L}/u.test(T[i + 2].w) && !KATA_ANGKA.has(T[i + 2].w);
+
+// Satu angka mulai di T[i]: angka, atau kata bilangan, beserta pengalinya. null kalau bukan angka.
+function angkaDi(T, i) {
+  const w = T[i]?.w;
+  if (!w) return null;
+  let j = i + 1;
+  let v;
+  let satuan = null;
+  let kali = 0;
+  if (digit(w)) v = nilaiDigit(w);
+  else if (Object.hasOwn(SE_SATUAN, w)) { if (kataUlang(T, i)) return null; v = 1; satuan = SE_SATUAN[w]; }
+  else if (w === 'seribu' || w === 'sejuta') { v = 1; kali = w === 'seribu' ? 1e3 : 1e6; }
+  else if (w === 'setengah') v = NaN;
+  else if (KATA_ANGKA.has(w)) {
+    if (kataUlang(T, i)) return null;
+    while (KATA_ANGKA.has(T[j]?.w) && !kataUlang(T, j)) j += 1;
+    v = nilaiKata(T.slice(i, j).map((t) => t.w));
+  } else return null;
+  return { i, j, v, satuan, kali };
+}
+
+// pengulangan "(7)" atau "(tujuh)", pecahan, pengali, dan angka lanjutan yang membuatnya ragu
+function lengkapi(T, x) {
+  if (x.satuan) return x;
+  const ulang = () => {
+    if (T[x.j]?.w !== '(') return;
+    const y = angkaDi(T, x.j + 1);
+    if (y && T[y.j]?.w === ')' && (y.v === x.v || y.v * (y.kali || 1) === x.v * (x.kali || 1))) x.j = y.j + 1;
+  };
+  const tambahan = () => {
+    if (T[x.j]?.w === 'setengah') { x.j += 1; x.v = NaN; }
+    if (T[x.j]?.w === '/' && digit(T[x.j + 1]?.w || '')) { x.j += 2; x.v = NaN; }
+  };
+  ulang();
+  tambahan();
+  while (Object.hasOwn(PENGALI, T[x.j]?.w || '')) {
+    if (x.kali) x.v = NaN;
+    x.kali = PENGALI[T[x.j].w];
+    x.j += 1;
+    ulang();
+    // "25 ribu 500", "dua puluh lima ribu lima ratus": angka sesudah pengali, tanpa satuan sendiri
+    const y = angkaDi(T, x.j);
+    if (!y || y.satuan) break;
+    let k = y.j;
+    while (Object.hasOwn(PENGALI, T[k]?.w || '')) k += 1;
+    if (Object.hasOwn(SATUAN, T[k]?.w || '') || T[k]?.w === '%' || T[k]?.w === 'persen') break;
+    x.v = NaN;
+    x.j = k;
+  }
+  return x;
+}
+
+// satuan sesudah angka
+function satuanDi(T, j, khusus) {
+  const w = T[j]?.w;
+  if (!w) return null;
+  if (['x', '×', '*', 'kali'].includes(w) && T[j + 1]?.w === '24' && T[j + 2]?.w === 'jam') return { dim: 'hari', kali: 1, j: j + 3 };
+  for (const u of khusus) if (u.kata.every((k, n) => T[j + n]?.w === k)) return { dim: 'x', unit: u.unit, kali: 1, j: j + u.kata.length };
+  if (w === '%' || w === 'persen' || w === 'percent') return { dim: 'persen', kali: 1, j: j + 1 };
+  if (w === 'rupiah') return { dim: 'rp', kali: 1, j: j + 1 };
+  if ((w === 'hari' || w === 'jam') && T[j + 1]?.w === 'kerja') return { dim: w === 'hari' ? 'hk' : 'jk', kali: 1, j: j + 2 };
+  if (Object.hasOwn(SATUAN, w)) return { dim: SATUAN[w][0], kali: SATUAN[w][1], j: j + 1 };
+  return null;
+}
+
+const seribuan = (n) => (Number.isFinite(n) && Number.isSafeInteger(Math.round(n * 1000)) ? Math.round(n * 1000) : null);
+
+// sambungan rentang atau daftar: "-", "sampai", "s/d", "s.d.", "atau", "dan", "ke". Mengembalikan posisi sesudahnya.
+function sambung(T, j) {
+  const w = T[j]?.w;
+  if (['-', '~', 'sd', 'sampai', 'hingga', 'atau', 'dan', 'ke'].includes(w)) return { j: T[j + 1]?.w === 'dengan' ? j + 2 : j + 1, kata: w };
+  if (w === 's' && (T[j + 1]?.w === '/' || T[j + 1]?.w === '.') && T[j + 2]?.w === 'd') return { j: T[j + 3]?.w === '.' ? j + 4 : j + 3, kata: 'sd' };
+  return null;
+}
+
+// ---------- pukul ----------
+const jamTulis = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}.${String(t % 60).padStart(2, '0')}`;
+const KUNCI_JAM = ['jam', 'pukul', 'pkl', 'pk'];
+const KAPAN = ['pagi', 'siang', 'sore', 'malam'];
 const sesuaiWaktu = (h, kapan) => {
   if ((kapan === 'sore' || kapan === 'malam') && h < 12) return h + 12;
   if (kapan === 'siang' && h <= 6) return h + 12;
@@ -70,65 +137,132 @@ const sesuaiWaktu = (h, kapan) => {
   return h;
 };
 
-// Semua angka bersatuan di satu kalimat yang sudah disiapkan. `satuanLain`: satuan bebas dari aturan ("foto").
-export function cariAngka(kalimat, satuanLain = []) {
-  let s = kalimat;
+// Jam mulai di T[i]. `mode`: 'kunci' (sesudah kata "jam"), 'lanjut' (ujung rentang), 'sendiri' (tanpa kata "jam").
+function jamDi(T, i, mode) {
+  const t = T[i];
+  if (!t) return null;
+  let h;
+  let mn = null;
+  let j = i + 1;
+  const m = /^(\d{1,2})(?:[.:](\d{2}))?$/.exec(t.w);
+  if (m) { h = Number(m[1]); mn = m[2] === undefined ? null : Number(m[2]); }
+  else if (mode !== 'sendiri' && (SATU[t.w] || t.w === 'sepuluh' || t.w === 'sebelas')) {
+    const y = angkaDi(T, i);
+    h = y.v;
+    j = y.j;
+  } else return null;
+  if (!(h >= 0 && h <= 24) || (mn !== null && mn > 59)) return null;
+  let zona = false;
+  if (['wib', 'wita', 'wit'].includes(T[j]?.w)) { zona = true; j += 1; }
+  const kapan = KAPAN.includes(T[j]?.w) ? T[j].w : '';
+  if (kapan) j += 1;
+  if (mode === 'sendiri' && !(mn !== null && (m[1].length === 2 || t.w.includes(':') || zona || kapan))) return null;
+  // "08.00-20.00 hari Senin": angka berbentuk jam tetap jam walaupun kata sesudahnya "hari"
+  const sat = satuanDi(T, j, []);
+  if (sat && !(mn !== null && m[1].length === 2 && LAMA.includes(sat.dim))) return null;
+  const jam = sesuaiWaktu(h, kapan);
+  const n = jam < 24 ? jam * 60 + (mn || 0) : null;
+  return { j, n, mendua: !kapan && mn === null && h >= 1 && h <= 11 };
+}
+
+// ---------- semua sebutan di satu teks ----------
+// Tiap sebutan: { mulai, akhir, teks, dim, unit, n }. teks selalu potongan asli; n null kalau ragu.
+export function temukan(teks, satuanKhusus = []) {
+  const asli = String(teks);
+  const T = potong(asli);
+  const khusus = satuanKhusus.map((u) => ({ unit: u, kata: potong(u).map((t) => t.w) })).filter((u) => u.kata.length);
   const out = [];
-  // Rentang "3-5 hari", "3 sampai 5 hari": keduanya diberi satuan yang sama.
-  s = s.replace(new RegExp(`${AWAL}(${NUM})\\s*(-|sampai|s/d|sd|hingga|atau|dan|ke)\\s*(${NUM})\\s*(${U}|persen|%|${M})(?![a-z])`, 'g'), '$1 $4 $2 $3 $4');
-  const ambil = (re, f) => {
-    s = s.replace(re, (...m) => {
-      const posisi = m[m.length - 2];
-      const hasil = f(m, posisi);
-      if (!hasil) return m[0];
-      for (const x of [hasil].flat()) out.push({ posisi, ...x });
-      // panjang tetap supaya posisi tetap benar; lama waktu ditandai lain supaya "maksimal 7 hari" bisa dikenali
-      return (LAMA.includes([hasil].flat()[0].dim) ? 'ʟ' : '#').repeat(m[0].length);
-    });
+  const sebut = (i, j, isi) => out.push({ mulai: T[i].a, akhir: T[j - 1].b, teks: asli.slice(T[i].a, T[j - 1].b), unit: '', mendua: false, ...isi });
+  let angka = [];
+  // rangkaian angka yang tersambung: "3 s.d. 7 hari" dibaca utuh sebagai satu sebutan ragu
+  const tutup = () => {
+    // "0812-3456-7890": nomor telepon, bukan rentang harga
+    const punya = angka.some((a) => a.nol) ? [] : angka.filter((a) => a.dim);
+    if (punya.length && punya.length < angka.length) {
+      sebut(angka[0].i, angka.at(-1).j, { dim: punya.at(-1).dim, unit: punya.at(-1).unit, n: null });
+    } else for (const a of punya) sebut(a.i, a.j, { dim: a.dim, unit: a.unit, n: a.n });
+    angka = [];
   };
-  // N x 24 jam = N hari
-  ambil(new RegExp(`${AWAL}(${NUM})\\s*[x×]\\s*24\\s*jam(?![a-z])`, 'g'), (m) => ({ dim: 'hari', n: Math.round(nilai(m[1]).n * 1000), tulis: `${m[1]}x24 jam` }));
-  // pukul: "09.00", "jam 9 pagi", "jam 9 sampai 5 sore"
-  const jamItem = (h, mn, kapan, tulis) => {
-    const t = waktuSah(sesuaiWaktu(Number(h), kapan), Number(mn || 0));
-    return t === null ? null : { dim: 'jam', n: t, mendua: !kapan && !mn && Number(h) >= 1 && Number(h) <= 11, tulis };
-  };
-  const tulisJam = (h, mn, kapan) => `jam ${h}${mn ? `.${mn}` : ''}${kapan ? ` ${kapan}` : ''}`;
-  ambil(/(?<![\d#ʟ]\s{0,3})(?<![a-z])(?:jam|pukul|pkl|pk)\s*(\d{1,2})(?:[.:]([0-5]\d))?\s*(?:wib|wita|wit)?\s*(pagi|siang|sore|malam)?\s*(?:-|sampai|s\/d|sd|hingga)\s*(?:jam|pukul)?\s*(\d{1,2})(?:[.:]([0-5]\d))?(?![.:]?\d)\s*(?:wib|wita|wit)?\s*(pagi|siang|sore|malam)?(?!\s*(?:hari|minggu|bulan|tahun|persen|%))/g, (m) => {
-    const a = jamItem(m[1], m[2], m[3], tulisJam(m[1], m[2], m[3]));
-    const b = jamItem(m[4], m[5], m[6], tulisJam(m[4], m[5], m[6]));
-    return a && b ? [a, b] : null;
-  });
-  ambil(/(?<![\d#ʟ]\s{0,3})(?<![a-z])(?:jam|pukul|pkl|pk)\s*(\d{1,2})(?:[.:]([0-5]\d))?(?![\d]|[.:,]\d)\s*(?:wib|wita|wit)?\s*(pagi|siang|sore|malam)?/g, (m) => jamItem(m[1], m[2], m[3], tulisJam(m[1], m[2], m[3])));
-  ambil(/(?<![\d.,#ʟ])(\d{1,2})([.:])([0-5]\d)(?![\d]|[.,:]\d)(?!\s*(?:%|persen|hari|minggu|bulan|tahun|jam|menit|rb|ribu|juta|jt|k(?![a-z])))(\s*(?:wib|wita|wit))?\s*(pagi|siang|sore|malam)?/g,
-    (m) => (m[1].length === 2 || m[2] === ':' || m[4] || m[5] ? jamItem(m[1], m[3], m[5], `jam ${m[1]}.${m[3]}`) : null));
-  // uang
-  const rupiahItem = (angka, x, tulis) => {
-    const v = nilai(angka);
-    const n = Math.round(v.n * (x ? PENGALI[x] : 1) * 1000);
-    return Number.isSafeInteger(n) ? { dim: 'rp', n, lemah: v.lemah && !x, tulis } : null;
-  };
-  ambil(new RegExp(`(?<![a-z])(?:rp|idr)\\s*(${NUM})(?:\\s*(${M})(?![a-z]))?`, 'g'), (m) => rupiahItem(m[1], m[2], `Rp${m[1]}${m[2] ? ` ${m[2]}` : ''}`));
-  ambil(new RegExp(`(?<![\\d.,])(${NUM})\\s*(?:(${M})(?![a-z])(?:\\s*rupiah)?|rupiah(?![a-z]))`, 'g'), (m) => rupiahItem(m[1], m[2], `${m[1]} ${m[2] || 'rupiah'}`));
-  ambil(new RegExp(`(?<![\\d.,])(${NUM})\\s*(?:%|persen(?![a-z])|percent(?![a-z]))`, 'g'), (m) => ({ dim: 'persen', n: Math.round(nilai(m[1]).n * 1000), tulis: `${m[1]}%` }));
-  for (const w of satuanLain) {
-    const aman = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    ambil(new RegExp(`(?<![\\d.,])(${NUM})\\s*${aman}(?![a-z])`, 'g'), (m) => ({ dim: 'x', unit: w, n: Math.round(nilai(m[1]).n * 1000), tulis: `${m[1]} ${w}` }));
+  let nyambung = null;
+  for (let i = 0; i < T.length;) {
+    const w = T[i].w;
+    // "H+7"
+    if (w === 'h' && T[i + 1]?.w === '+' && digit(T[i + 2]?.w || '')) { tutup(); sebut(i, i + 3, { dim: 'hari', n: null }); i += 3; continue; }
+    // pukul: "jam 9 pagi", "09.00 - 17.00". "2 jam 30 menit" adalah lama, bukan pukul.
+    const sebelumAngka = i > 0 && (digit(T[i - 1].w) || KATA_ANGKA.has(T[i - 1].w));
+    let jam = null;
+    let awal = i;
+    if (KUNCI_JAM.includes(w) && !sebelumAngka) {
+      // "jam buka 9-17", "jam operasional: 09.00"
+      let k = i + 1;
+      while (['.', ':', 'buka', 'operasional', 'kerja', 'layanan'].includes(T[k]?.w)) k += 1;
+      jam = jamDi(T, k, 'kunci');
+    }
+    else if (digit(w)) jam = jamDi(T, i, 'sendiri');
+    if (jam) {
+      tutup();
+      sebut(awal, jam.j, { dim: 'jam', n: jam.n, mendua: jam.mendua });
+      i = jam.j;
+      for (let s = sambung(T, i); s && s.kata !== 'dan'; s = sambung(T, i)) {
+        awal = KUNCI_JAM.includes(T[s.j]?.w) ? s.j + 1 : s.j;
+        const b = jamDi(T, awal, 'lanjut');
+        if (!b) break;
+        sebut(awal, b.j, { dim: 'jam', n: b.n, mendua: b.mendua });
+        i = b.j;
+      }
+      continue;
+    }
+    // uang berawalan
+    let mulai = i;
+    let rp = false;
+    if (w === 'rp' || w === 'idr') {
+      const k = T[i + 1]?.w === '.' ? i + 2 : i + 1;
+      if (angkaDi(T, k)) { rp = true; mulai = k; }
+    }
+    const x = angkaDi(T, mulai);
+    if (!x) {
+      const s = angka.length && !nyambung ? sambung(T, i) : null;
+      if (s) { nyambung = { ...s, dari: i }; i = s.j; continue; }
+      tutup();
+      nyambung = null;
+      i += 1;
+      continue;
+    }
+    lengkapi(T, x);
+    let dim = '';
+    let unit = '';
+    let kali = 1;
+    let j = x.j;
+    let s = x.satuan ? { dim: SATUAN[x.satuan][0], kali: SATUAN[x.satuan][1], j: x.j } : satuanDi(T, x.j, khusus);
+    if (rp) {
+      dim = 'rp';
+      if (s?.dim === 'rp') j = s.j;
+    } else if (s) {
+      ({ dim, kali, j } = s);
+      unit = s.unit || '';
+    } else if (x.kali || /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(w) || (/^[1-9]\d{3,8}$/.test(w) && !(Number(w) >= 1900 && Number(w) <= 2100))) dim = 'rp';
+    const n = seribuan(x.v * (x.kali || 1) * kali);
+    const item = { i, j, dim, unit, n, nol: /^0\d{2}/.test(w) };
+    // daftar "dan"/"ke" hanya digabung kalau angka sebelumnya belum punya satuan ("10 dan 5%")
+    if (!nyambung || ((nyambung.kata === 'dan' || nyambung.kata === 'ke') && angka.at(-1).dim)) tutup();
+    angka.push(item);
+    nyambung = null;
+    i = j;
   }
-  ambil(new RegExp(`(?<![\\d.,/])(${NUM})\\s*(${U})(?![a-z])`, 'g'), (m) => {
-    const [dim, kali] = SATUAN[m[2]];
-    return { dim, n: Math.round(nilai(m[1]).n * kali * 1000), jamBiasa: m[2] === 'jam', tulis: `${m[1]} ${m[2]}` };
-  });
-  // angka berpemisah ribuan tanpa "Rp": boleh menguatkan, tidak boleh menyalahkan
-  ambil(/(?<![\d.,])\d{1,3}(?:\.\d{3})+(?![\d]|[.,]\d)/g, (m) => ({ dim: 'rp', n: nilai(m[0]).n * 1000, lemah: true, tanpaRp: true, tulis: m[0] }));
-  const hasilnya = out.filter((x) => Number.isSafeInteger(x.n)).sort((a, b) => a.posisi - b.posisi);
-  hasilnya.sisa = s; // kalimat sesudah semua angka yang terbaca ditandai
-  return hasilnya;
+  tutup();
+  // "1 minggu 3 hari", "2 jam 30 menit": lama majemuk, tidak dibaca sebagai satu angka
+  const hasil = [];
+  for (const s of out.sort((a, b) => a.mulai - b.mulai)) {
+    const p = hasil.at(-1);
+    if (p && LAMA.includes(p.dim) && LAMA.includes(s.dim) && /^[ \t]*$/.test(asli.slice(p.akhir, s.mulai))) {
+      Object.assign(p, { akhir: s.akhir, teks: asli.slice(p.mulai, s.akhir), n: null });
+    } else hasil.push(s);
+  }
+  return hasil;
 }
 
 // ---------- menulis fakta di aturan ----------
 export const MAKS_FAKTA = 10;
-const jamTulis = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}.${String(t % 60).padStart(2, '0')}`;
 
 // Satu baris isian menjadi satu fakta. Yang tidak terbaca ditolak dengan alasan.
 export function bacaFakta(baris) {
@@ -139,180 +273,73 @@ export function bacaFakta(baris) {
     if (!w || w.length > 40) return { galat: 'Sesudah titik dua tulis kata atau frasa, paling panjang 40 huruf.' };
     return { t: kata[1].toLowerCase() === 'wajib' ? 'wajib' : 'larang', w };
   }
-  let s = siapkan(asli).replace(/^(jam buka|buka)\s*:?\s*/, '');
-  const jamRentang = /^(?:jam|pukul)?\s*\d{1,2}([.:]\d\d)?\s*(pagi|siang|sore|malam)?(\s*(-|sampai|hingga|s\/d)\s*(?:jam|pukul)?\s*\d{1,2}([.:]\d\d)?\s*(pagi|siang|sore|malam)?)?(\s*(wib|wita|wit))?$/;
-  if (jamRentang.test(s) && /jam|pukul|[.:]\d\d/.test(s)) {
-    if (!/^(jam|pukul)/.test(s)) s = `jam ${s}`;
-    const a = cariAngka(s).filter((x) => x.dim === 'jam');
-    if (a.length === 1 || a.length === 2) return a.length === 1 ? { t: 'jam', from: a[0].n, to: -1 } : { t: 'jam', from: a[0].n, to: a[1].n };
+  const s = asli.toLocaleLowerCase('id').replace(/^(jam buka|buka)\s*:?\s*/, '').replace(/,-$/, '');
+  // isian jam boleh tanpa kata "jam" di depan: "09.00 - 17.00"
+  const isi = /^\d{1,2}[.:]\d\d/.test(s) ? `jam ${s}` : s;
+  const ada = temukan(isi);
+  const antara = (a, b) => /^\s*(-|sampai|hingga|s\/d|s\.d\.?)?\s*(jam|pukul)?\s*$/.test(isi.slice(a, b).replace(/[\u2012-\u2015]/g, '-'));
+  if (ada.length && ada.every((x) => x.dim === 'jam')) {
+    const [a, b] = ada;
+    if (ada.length <= 2 && a.mulai === 0 && ada.at(-1).akhir === isi.length && ada.every((x) => x.n !== null) && (!b || antara(a.akhir, b.mulai))) return { t: 'jam', from: a.n, to: b ? b.n : -1 };
     return { galat: 'Jam tidak terbaca. Contoh: jam 09.00-17.00.' };
   }
+  const [x] = ada;
+  // "25.000" tanpa Rp tidak diterima: satuannya tidak disebut
+  const polos = x?.dim === 'rp' && /^[\d.,]+$/.test(x.teks);
+  if (ada.length === 1 && x.n !== null && x.mulai === 0 && x.akhir === s.length && !polos) return { t: 'angka', dim: x.dim, n: x.n, unit: '', s: asli };
   const lain = /^(\d+(?:[.,]\d+)?)\s*([a-z][a-z ]{0,20})$/.exec(s);
-  const semua = cariAngka(s);
-  const sisa = semua.length === 1 ? s.slice(0, semua[0].posisi).trim() : '';
-  if (semua.length === 1 && !semua[0].tanpaRp && !sisa && !semua[0].lemah && semua[0].dim !== 'jam') {
-    const x = semua[0];
-    // tidak boleh ada kata sesudah angkanya
-    const ekor = s.replace(new RegExp(`^(rp|idr)?\\s*\\d+([.,]\\d+)*\\s*([x×]\\s*24\\s*jam|${U}|${M}|%|persen|rupiah)?\\s*(rupiah|,-)?`), '').trim();
-    if (!ekor) return { t: 'angka', dim: x.dim, n: x.n, unit: '', s: asli };
-  }
-  if (lain && !new RegExp(`^(${U}|${M})$`).test(lain[2])) {
+  if (lain && !ada.length) {
     const unit = lain[2].trim();
-    if (!/^(rp|persen|rupiah)/.test(unit)) return { t: 'angka', dim: 'x', n: Math.round(Number(lain[1].replace(',', '.')) * 1000), unit, s: asli };
+    const n = seribuan(Number(lain[1].replace(',', '.')));
+    if (n !== null && !/^(rp|persen|rupiah)/.test(unit)) return { t: 'angka', dim: 'x', n, unit, s: asli };
   }
   return { galat: 'Tidak terbaca. Tulis satu fakta per baris, contoh: 7 hari, Rp25.000, 10%, jam 09.00-17.00, wajib: nota, dilarang: gratis.' };
 }
 export const tulisFakta = (f) => (f.t === 'wajib' ? `wajib: ${f.w}` : f.t === 'larang' ? `dilarang: ${f.w}` : f.t === 'jam' ? `jam ${jamTulis(f.from)}${f.to >= 0 ? `-${jamTulis(f.to)}` : ''}` : f.s);
 
-// ---------- memeriksa jawaban ----------
-const INGKAR = /(?<![a-z-])(tidak|tak|tdk|bukan|belum|belom|blm|tanpa|jangan|ga|gak|gk|gabisa|gada|gausah|nggak|ngga|ndak|nda|enggak|engga|kagak|kaga|kecuali|mustahil)(?![a-z])/;
-const SYARAT = /(lebih dari|lebih|lewat|melewati|melebihi|di atas|diatas|kurang dari|di bawah|dibawah|setelah|sesudah|sekitar|kira-kira|kurang lebih|hampir|dulu|dahulu|sebelumnya|mulai)\s*(\S+\s+){0,2}$/;
+// ---------- keterangan per fakta ----------
+const NAMA = { hari: 'hari', hk: 'hari kerja', bulan: 'bulan', menit: 'menit atau jam', jk: 'jam kerja', rp: 'rupiah', persen: 'persen' };
 
-// ---------- kapan saran boleh tegas ----------
-// "cocok" dan "beda" hanya kalau SELURUH jawaban berisi kata yang dikenal. Satu kata asing (ingkar, syarat,
-// pembanding, waktu lampau, apa saja) membuatnya "baca sendiri". Lebih sering diam daripada salah.
-const kata = (t) => new Set(t.split(' '));
-const DASAR = kata('halo hai hallo kak kakak ka bu ibu pak bapak gan sis bro min admin selamat pagi siang sore malam ya yaa iya yah nih deh dong loh lho kok baik siap oke ok betul benar terima kasih terimakasih makasih silakan silahkan kami kita kamu anda saya aku untuk di yang itu ini adalah yaitu dengan dan ada punya waktu saja aja hanya cuma barang produk paket pesanan toko kirim kirimkan sertakan lampirkan foto video pcs buah lembar berlaku');
-const PER_JENIS = { lama: 'batas masa jangka lamanya kalender', rp: 'harga biaya sebesar seharga rupiah', persen: 'sebesar', jam: 'jam pukul buka sampai hingga' };
-// kata sejenis baru dikenal kalau salah satunya ada di aturan atau topiknya
-const SEJENIS = ['retur return pengembalian dikembalikan kembalikan diretur', 'tukar penukaran ditukar', 'ongkir ongkos', 'diskon potongan', 'buka operasional',
-  'kirim dikirim pengiriman', 'garansi bergaransi digaransi', 'bayar pembayaran dibayar', 'komplain klaim'].map((x) => x.split(' '));
-// tidak pernah dikenal, walaupun tertulis di kalimat aturan
-const BAHAYA = /(?<![a-z])(tidak|tak|tdk|bukan|belum|belom|blom|blm|tanpa|jangan|ga|gak|gk|gabisa|gada|gausah|nggak|ngga|enggak|engga|ndak|nda|kagak|kaga|kecuali|mustahil|lebih|kurang|lewat|melebihi|atas|bawah|minimal|minimum|min|mulai|sebelum|setelah|sesudah|sudah|udah|telah|kalau|kalo|jika|bila|apabila|khusus|atau|ke|per|cepat|habis|hangus|tutup|libur|dulu|dahulu|kemarin|lagi|asal|asalkan|syarat|hampir|sekitar|juga|boleh|masih)(?![a-z])/;
-// "setelah barang diterima": titik mulai hitungan, bukan syarat. Selain saat diterima, hanya kalau aturannya juga begitu.
-const TITIK_MULAI = /(?<![a-z])(?:setelah|sesudah|sejak|semenjak)\s+(?:(?:barang|paket|pesanan|produk)(?:nya)?\s+)?(diterima|sampai|tiba|dibayar|pembayaran|dibeli|pembelian|dipesan)(?:nya)?(?![a-z])/g;
-const KELAS = { diterima: 'terima', sampai: 'terima', tiba: 'terima', dibayar: 'bayar', pembayaran: 'bayar', dibeli: 'beli', pembelian: 'beli', dipesan: 'pesan' };
-// hanya dikenal tepat di depan lama waktu, paling banyak satu dari tiap jenis: "maksimal", "dalam".
-// "barang sampai 2 hari" berarti tiba, bukan batas, jadi "sampai" di situ tetap kata asing.
-const PALING = '(?:(?:maksimal|maksimum|maximal|maks|max|paling lambat|paling lama)\\s*[.:]?\\s+)';
-const SELAMA = '(?:(?:dalam|selama|(?<!(?:barang|paket|pesanan|kiriman)(?:nya)?\\s+)(?:sampai|hingga))\\s+)';
-const BATAS_ATAS = new RegExp(`(?<![a-z])(?:${PALING}${SELAMA}?${PALING}?|${SELAMA}${PALING}?)(?=ʟ)`, 'g');
-const TANDA = /^[.,!:;()\-"'“”‘’\/🙏😊]$/u;
-
-function kosakata(facts, fakta, konteks) {
-  const boleh = new Set(DASAR);
-  const tambah = (t) => { for (const w of String(t).match(/\p{L}+/gu) || []) { boleh.add(w); if (w.endsWith('nya')) boleh.add(w.slice(0, -3)); } };
-  // kata "bisa" membuat kewajiban jadi pilihan, jadi tidak dikenal saat memeriksa kata wajib
-  if (fakta.t !== 'wajib') boleh.add('bisa');
-  for (const f of facts) {
-    if (f.t === 'jam') tambah(PER_JENIS.jam);
-    else if (f.t === 'angka') { tambah(PER_JENIS[LAMA.includes(f.dim) ? 'lama' : f.dim] || ''); tambah(f.unit); }
-    else tambah(f.w);
-  }
-  const mulai = new Set();
-  const aturan = siapkan(`${konteks?.teks || ''}\n${konteks?.topik || ''}`);
-  for (const m of aturan.matchAll(TITIK_MULAI)) mulai.add(KELAS[m[1]]);
-  for (const k of pecahKalimat(aturan)) {
-    const bersihnya = k.replace(TITIK_MULAI, ' ');
-    if (!BAHAYA.test(bersihnya)) tambah(bersihnya);
-  }
-  for (const g of SEJENIS) if (g.some((w) => boleh.has(w) && !DASAR.has(w)) || (g.includes('dikirim') && boleh.has('dikirim'))) tambah(g.join(' '));
-  if (!mulai.size) mulai.add('terima');
-  return { boleh, mulai };
+function sebutanKata(jawaban, w) {
+  const aman = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return [...jawaban.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${aman}(?:nya)?(?![\\p{L}\\p{N}])`, 'giu'))].map((m) => ({ mulai: m.index, akhir: m.index + m[0].length, teks: m[0], sama: false }));
 }
 
-function aman(kal, { boleh, mulai }) {
-  return kal.every((k) => {
-    if (k.tanya || /[~≈<>±≤≥]/.test(k.asli)) return false;
-    const r = k.sisa.replace(TITIK_MULAI, (m, x) => (mulai.has(KELAS[x]) ? ' ' : m))
-      .replace(BATAS_ATAS, ' ')
-      .replace(/(?<![\d.,])\d+\s*(foto|video|pcs|buah|lembar)(?![a-z])/g, ' ')
-      .replace(/s\/d/g, ' sampai ')
-      .replace(/[ʟ#]+/g, ' ');
-    // ʟ di atas sudah dibuang, jadi \p{L} tidak menangkapnya
-    return (r.match(/\p{L}+|\S/gu) || []).every((w) => (/^\p{L}/u.test(w) ? boleh.has(w) || (w.endsWith('nya') && boleh.has(w.slice(0, -3))) : TANDA.test(w)));
+function keteranganAngka(sebutan, nama) {
+  if (!sebutan.length) return `${nama} tidak ditemukan di jawaban.`;
+  const sama = 'angka yang sama dengan aturan';
+  const isi = sebutan.length === 1
+    ? `Di jawaban tertulis: ${sebutan[0].teks}${sebutan[0].sama ? `, ${sama}` : ''}.`
+    : `Di jawaban tertulis, berurutan: ${sebutan.map((x) => (x.sama ? `${x.teks} (${sama})` : x.teks)).join('; ')}.`;
+  return sebutan.some((x) => x.sama) ? `${isi} Artinya tetap perlu dibaca.` : isi;
+}
+
+// facts: fakta satu aturan. Mengembalikan null kalau tidak ada yang bisa dicari.
+// Tiap hasil: { aturan, sebutan: [{ mulai, akhir, teks, sama }], keterangan, dulu }. `dulu` hanya mengatur urutan membaca.
+export function cariSebutan(facts, jawaban) {
+  const isi = String(jawaban);
+  if (!facts?.length || !isi.trim()) return null;
+  const semua = temukan(isi, [...new Set(facts.filter((f) => f.t === 'angka' && f.dim === 'x').map((f) => f.unit))]);
+  return facts.map((f) => {
+    const aturan = tulisFakta(f);
+    if (f.t === 'wajib' || f.t === 'larang') {
+      const sebutan = sebutanKata(isi, f.w);
+      return { aturan, sebutan, keterangan: `Kata "${f.w}" ${sebutan.length ? '' : 'tidak '}tertulis di jawaban.`, dulu: f.t === 'wajib' ? !sebutan.length : !!sebutan.length };
+    }
+    const sekelompok = (s) => {
+      if (f.t === 'jam') return s.dim === 'jam';
+      if (f.dim === 'x') return s.dim === 'x' && s.unit === f.unit;
+      return LAMA.includes(f.dim) ? LAMA.includes(s.dim) : s.dim === f.dim;
+    };
+    const samaDengan = (s) => {
+      if (s.n === null) return false;
+      // "jam 9" tanpa pagi atau malam bisa berarti 09.00 atau 21.00
+      if (f.t === 'jam') return !(s.mendua && (f.from >= 780 || f.to >= 780)) && (s.n === f.from || s.n === f.to);
+      return s.dim === f.dim && s.n === f.n;
+    };
+    const sebutan = semua.filter(sekelompok).map((s) => ({ mulai: s.mulai, akhir: s.akhir, teks: s.teks, sama: samaDengan(s) }));
+    const nama = f.t === 'jam' ? 'Jam' : `Angka ${f.dim === 'x' ? f.unit : NAMA[f.dim] || ''}`;
+    const belum = !sebutan.some((x) => x.sama) || sebutan.some((x) => !x.sama);
+    return { aturan, sebutan, keterangan: keteranganAngka(sebutan, nama), dulu: belum };
   });
-}
-
-export const LABEL = { cocok: 'cocok', beda: 'beda', tidak: 'angkanya tidak disebut', banyak: 'ada lebih dari satu angka, baca sendiri', baca: 'baca sendiri', bebas: 'kata terlarang tidak ada' };
-
-const kataAda = (teks, w) => new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(teks);
-const potongan = (k) => (k.length > 200 ? `${k.slice(0, 200)}...` : k);
-
-function susunKalimat(jawaban, satuanLain) {
-  const list = pecahKalimat(jawaban).map((asli) => {
-    const s = siapkan(asli);
-    const angka = cariAngka(s, satuanLain);
-    return { asli, s, angka, sisa: angka.sisa, ingkar: INGKAR.test(s), tanya: /\?/.test(asli) };
-  });
-  // "Tidak." atau "Nggak bisa ya" di sebelah kalimat berangka membatalkan bacaan otomatis.
-  list.forEach((k, i) => {
-    const pendek = (x) => x && x.ingkar && !x.angka.length && x.s.split(/\s+/).length <= 5;
-    k.ragu = k.ingkar || k.tanya || pendek(list[i - 1]) || pendek(list[i + 1]) || /setengah|hari ke[- ]?\d/.test(k.s);
-  });
-  return list;
-}
-
-const raguDi = (k, x) => k.ragu || (x.dim !== 'jam' && SYARAT.test(k.s.slice(Math.max(0, x.posisi - 40), x.posisi).replace(/#/g, ' ')));
-
-function cekAngka(fakta, semuaFakta, kal) {
-  const hasil = (h, k, extra) => ({ hasil: h, pesan: extra || LABEL[h], kutip: k ? potongan(k.asli) : '', fakta: tulisFakta(fakta) });
-  const sekelompok = (dim, unit) => (dim === 'x' ? fakta.dim === 'x' && unit === fakta.unit : LAMA.includes(fakta.dim) ? LAMA.includes(dim) : dim === fakta.dim);
-  const calon = [];
-  for (const k of kal) for (const x of k.angka) if (sekelompok(x.dim, x.unit)) calon.push({ k, x });
-  // "satu setengah minggu": ada angka yang tidak kami baca utuh
-  if (!calon.length) { const k = kal.find((x) => /setengah\s+(hari|minggu|bulan|tahun|jam|juta|ribu)/.test(x.s)); return k ? hasil('baca', k) : hasil('tidak'); }
-  const sama = (x) => (x.dim === fakta.dim && x.n === fakta.n) || (fakta.dim === 'hari' && x.jamBiasa && x.n === fakta.n * 24 * 60);
-  const kuat = calon.filter((c) => !c.x.lemah);
-  const pakai = kuat.length ? kuat : calon;
-  const kunciNilai = (x) => (x.jamBiasa && fakta.dim === 'hari' && x.n % 1440 === 0 ? `hari:${x.n / 1440}` : `${x.dim}:${x.n}`);
-  const beda = new Map(pakai.map((c) => [kunciNilai(c.x), c]));
-  const faktaSejenis = semuaFakta.filter((f) => f.t === 'angka' && (f.dim === fakta.dim || (LAMA.includes(f.dim) && LAMA.includes(fakta.dim))) && f.unit === fakta.unit);
-  const ragu = pakai.find((c) => raguDi(c.k, c.x));
-  if (faktaSejenis.length > 1) {
-    // beberapa fakta sejenis: hanya "cocok" kalau himpunan angkanya persis sama
-    const mau = new Set(faktaSejenis.map((f) => `${f.dim}:${f.n}`));
-    if (!ragu && mau.size === beda.size && [...beda.keys()].every((x) => mau.has(x))) return hasil('cocok', pakai.find((c) => sama(c.x))?.k || pakai[0].k);
-    return hasil('banyak', (ragu || pakai[0]).k);
-  }
-  if (beda.size > 1) return hasil('banyak', pakai[0].k);
-  const c = pakai[0];
-  if (ragu) return hasil('baca', ragu.k);
-  if (sama(c.x)) return hasil('cocok', c.k);
-  if (c.x.lemah || c.x.dim !== fakta.dim) return hasil('baca', c.k);
-  return hasil('beda', c.k, `beda: jawaban ${c.x.tulis}, aturan ${tulisFakta(fakta)}`);
-}
-
-function cekJam(fakta, kal) {
-  const hasil = (h, k, extra) => ({ hasil: h, pesan: extra || LABEL[h], kutip: k ? potongan(k.asli) : '', fakta: tulisFakta(fakta) });
-  const calon = [];
-  for (const k of kal) for (const x of k.angka) if (x.dim === 'jam') calon.push({ k, x });
-  if (!calon.length) return hasil('tidak');
-  const mau = fakta.to >= 0 ? [fakta.from, fakta.to] : [fakta.from];
-  const unik = new Map(calon.map((c) => [c.x.n, c]));
-  if (unik.size > mau.length) return hasil('banyak', calon[0].k);
-  const ragu = calon.find((c) => c.k.ragu);
-  if (ragu) return hasil('baca', ragu.k);
-  if (unik.size < mau.length) return hasil('baca', calon[0].k);
-  const list = [...unik.values()];
-  if (mau.every((t, i) => list[i].x.n === t)) return hasil('cocok', list[0].k);
-  // "jam 9" tanpa pagi atau malam bisa berarti 09.00 atau 21.00
-  if (list.some((c, i) => c.x.mendua && (c.x.n + 720) % 1440 === mau[i])) return hasil('baca', list[0].k);
-  return hasil('beda', list[0].k, `beda: jawaban ${list.map((c) => jamTulis(c.x.n)).join('-')}, aturan ${mau.map(jamTulis).join('-')}`);
-}
-
-function cekKata(fakta, kal) {
-  const hasil = (h, k, pesan) => ({ hasil: h, pesan: pesan || LABEL[h], kutip: k ? potongan(k.asli) : '', fakta: tulisFakta(fakta) });
-  const k = kal.find((x) => kataAda(x.asli.toLocaleLowerCase('id'), fakta.w));
-  if (k) {
-    if (k.ragu) return hasil('baca', k);
-    return fakta.t === 'wajib' ? hasil('cocok', k) : hasil('beda', k, `beda: menyebut "${fakta.w}" yang dilarang`);
-  }
-  return fakta.t === 'wajib' ? hasil('beda', null, `beda: kata "${fakta.w}" tidak ada`) : hasil('bebas');
-}
-
-// facts: fakta satu aturan; konteks: { teks, topik } aturannya. Mengembalikan null kalau tidak ada yang bisa dicek.
-export function periksaJawaban(facts, jawaban, konteks) {
-  if (!facts?.length || !String(jawaban).trim()) return null;
-  const kal = susunKalimat(jawaban, [...new Set(facts.filter((f) => f.t === 'angka' && f.dim === 'x').map((f) => f.unit))]);
-  const rinci = facts.map((f) => {
-    const r = f.t === 'angka' ? cekAngka(f, facts, kal) : f.t === 'jam' ? cekJam(f, kal) : cekKata(f, kal);
-    if ((r.hasil !== 'cocok' && r.hasil !== 'beda') || aman(kal, kosakata(facts, f, konteks))) return r;
-    return { ...r, hasil: 'baca', pesan: LABEL.baca, kutip: r.kutip || potongan(kal[0]?.asli || '') };
-  });
-  const ada = (h) => rinci.find((r) => r.hasil === h);
-  const utama = ada('beda') || ada('banyak') || ada('baca') || ada('tidak') || ada('cocok') || rinci[0];
-  // satu fakta yang ragu menahan "cocok"; "beda" sudah lolos pemeriksaan seluruh jawaban
-  const usul = utama.hasil === 'beda' ? 'salah' : utama.hasil === 'cocok' ? 'benar' : '';
-  return { hasil: utama.hasil, pesan: utama.pesan, usul, rinci };
 }

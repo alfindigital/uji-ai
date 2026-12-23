@@ -130,16 +130,30 @@ export function tanggalIsian(id, draf, kunci, bawaan = '') {
 }
 // Teks panjang: dipotong di layar dengan tombol "tampilkan semua"; baris baru dipertahankan, markdown apa adanya.
 const terbuka = new Set();
-export function panjang(teks, kunci, kosong = '(kosong)') {
+// Teks dengan sebutan disorot. Potongan yang bertumpuk disatukan.
+function bertanda(teks, tanda) {
+  const out = [];
+  let dari = 0;
+  for (const t of [...tanda].sort((a, b) => a.mulai - b.mulai)) {
+    if (t.akhir <= dari || t.mulai >= teks.length) continue;
+    const mulai = Math.max(t.mulai, dari);
+    out.push(teks.slice(dari, mulai), h('mark', {}, teks.slice(mulai, t.akhir)));
+    dari = Math.min(t.akhir, teks.length);
+  }
+  out.push(teks.slice(dari));
+  return out;
+}
+export function panjang(teks, kunci, kosong = '(kosong)', tanda = []) {
   if (!teks) return h('p', { class: 'hint' }, kosong);
   const pendek = teks.length <= 320 && teks.split('\n').length <= 6;
-  const isiPendek = () => `${teks.split('\n').slice(0, 6).join('\n').slice(0, 320)}...`;
-  const p = h('div', { class: 'teks' }, pendek || terbuka.has(kunci) ? teks : isiPendek());
+  const isiSemua = () => bertanda(teks, tanda);
+  const isiPendek = () => [...bertanda(teks.split('\n').slice(0, 6).join('\n').slice(0, 320), tanda), '...'];
+  const p = h('div', { class: 'teks' }, pendek || terbuka.has(kunci) ? isiSemua() : isiPendek());
   if (pendek) return p;
   const b = button(terbuka.has(kunci) ? 'Ringkas' : 'Tampilkan semua', () => {
     if (terbuka.has(kunci)) terbuka.delete(kunci); else terbuka.add(kunci);
     const buka = terbuka.has(kunci);
-    p.textContent = buka ? teks : isiPendek();
+    fill(p, buka ? isiSemua() : isiPendek());
     b.textContent = buka ? 'Ringkas' : 'Tampilkan semua';
     b.setAttribute('aria-expanded', String(buka));
   }, 'btn--small btn--teks', { id: `lebih-${kunci}`, 'aria-expanded': String(terbuka.has(kunci)) });

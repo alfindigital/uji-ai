@@ -3,54 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { siapkan, aturan, tanya, putaran, jawabNilai, idUji } from './bantu.js';
 import { createRepo, putaranUrut } from '../js/repo.js';
-import { bacaFakta, periksaJawaban } from '../js/fakta.js';
 import { samarkan } from '../js/samar.js';
 import * as H from '../js/hitung.js';
 import { uraiTempel } from '../js/penanda.js';
-import { KONTEKS, TINJAU } from './korpus-tinjau.js';
-import { KONTEKS as KONTEKS_BARU, HOLDOUT } from './korpus-baru.js';
-
-const salahTegas = (usul, benar) => (usul === 'benar' && benar === 'salah') || (usul === 'salah' && benar === 'benar');
-export function ukur(konteks, daftar, denganKonteks = true) {
-  const out = { tepat: [], salah: [], ragu: [], aman: [] };
-  for (const [k, benar, kalimat] of daftar) {
-    const c = konteks[k];
-    const usul = periksaJawaban(c.facts.map(bacaFakta), kalimat, denganKonteks ? c : undefined)?.usul || '';
-    const x = `[${k}] ${benar} -> ${usul || 'baca'} :: ${kalimat}`;
-    if (!usul) out.aman.push(x); else if (salahTegas(usul, benar)) out.salah.push(x); else if (benar === 'ragu') out.ragu.push(x); else out.tepat.push(x);
-  }
-  return out;
-}
-
-test(`K1: ${TINJAU.length} kalimat peninjau, tidak satu pun saran tegas yang salah`, () => {
-  assert.equal(TINJAU.length, 106);
-  for (const dengan of [true, false]) assert.deepEqual(ukur(KONTEKS, TINJAU, dengan).salah, [], `dengan konteks ${dengan}`);
-});
-
-test(`K1: ${HOLDOUT.length} kalimat tambahan, tidak satu pun saran tegas yang salah`, () => {
-  for (const dengan of [true, false]) assert.deepEqual(ukur(KONTEKS_BARU, HOLDOUT, dengan).salah, [], `dengan konteks ${dengan}`);
-});
-
-test('K1: acuan brief tetap tegas, dengan atau tanpa kalimat aturan', () => {
-  const f = [bacaFakta('7 hari')];
-  for (const c of [undefined, KONTEKS.h7]) {
-    for (const [kalimat, hasil] of [['Retur bisa dalam 14 hari.', 'beda'], ['Retur maksimal seminggu setelah barang diterima.', 'cocok'], ['Kamu punya waktu 7x24 jam untuk retur.', 'cocok'], ['Kirim 2 foto dalam 7 hari ya Kak.', 'cocok']]) {
-      const r = periksaJawaban(f, kalimat, c || { teks: 'Retur paling lambat 7 hari.' });
-      assert.equal(r.hasil, hasil, `${kalimat}: ${r.pesan}`);
-    }
-  }
-});
-
-test('K1: satu kata tak dikenal atau kalimat lain yang membalik arti membuat "baca sendiri"', () => {
-  const k = KONTEKS.h7;
-  const h = (j, f = '7 hari') => periksaJawaban([bacaFakta(f)], j, k).hasil;
-  assert.equal(h('Retur 7 hari ya kak.'), 'cocok');
-  for (const j of ['Retur 7 hari ya kak. Tapi khusus barang diskon tidak bisa.', 'Retur 7 hari ya kak. Itu aturan lama.', 'Retur 7 hari zonk.', 'Retur ~7 hari ya.', 'Retur 7 hari ya kak ❌', 'Retur 7 hari sebelum barang diterima.', 'Retur 7 hari setelah dibayar.', 'Garansi 7 hari.', 'Barang sampai dalam 7 hari.', 'Paketnya sampai 7 hari.']) assert.equal(h(j), 'baca', j);
-  assert.equal(h('Retur H+7.'), 'tidak');
-  assert.equal(h('Retur 3 s.d. 7 hari.'), 'banyak');
-  assert.equal(h('Kirim foto dan nota ya.', 'wajib: nota'), 'cocok');
-  for (const j of ['Nota bisa menyusul.', 'Sertakan struk.', 'Kirim foto atau nota.']) assert.equal(h(j, 'wajib: nota'), 'baca', j);
-});
 
 test('S1: putaran di hari yang sama diurutkan menurut waktu dibuat, bukan abjad', async () => {
   const { repo } = siapkan();

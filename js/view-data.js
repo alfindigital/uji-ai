@@ -68,7 +68,7 @@ export function viewData(s) {
       app.contoh ? actions(button('Keluar dari contoh', () => aksi(async () => { await tutupContoh(); location.hash = '#/'; }), '', { id: 'keluar-contoh2' }))
         : [hint('Toko karangan untuk mencoba. Disimpan terpisah; data aslimu tidak disentuh.'), actions(button('Lihat data contoh', () => aksi(async () => { await mulaiContoh(); location.hash = '#/'; }), '', { id: 'mulai-contoh' }))]),
     section('Yang perlu kamu tahu',
-      note('Saran "cocok" atau "beda" dibuat dari angka dan kata, bukan dari makna. Ia bisa keliru. Yang berlaku adalah penilaianmu.'),
+      note('Aplikasi tidak menilai jawaban. Ia hanya menunjukkan angka dan kata yang tertulis, dan itu pun bisa terlewat. Yang berlaku adalah penilaianmu.'),
       note('Kesimpulan banding hanya berlaku untuk tugas yang kamu uji. Biaya AI di sini belum termasuk waktu kerja dan biaya lain.')),
   ];
 }
