@@ -19,11 +19,11 @@ function viewAwal(s) {
   const alat = (nama, apa, href, label) => h('li', {}, h('h2', {}, nama), h('p', {}, apa), actions(link(label, href, 'btn--primary', { id: `mulai-${nama.split(' ')[0].toLowerCase()}` })));
   return [
     judul('Uji AI'),
+    actions(button('Lihat data contoh', () => aksi(async () => { await mulaiContoh(); location.hash = '#/'; }), '', { id: 'contoh-awal' })),
     h('ul', { class: 'alat' },
       alat('Biaya per karya', 'Hitung berapa sebenarnya biaya AI untuk tiap karya yang diterima, atau tiap transaksi otomasi yang selesai.', '#/biaya', 'Mulai hitung biaya'),
       alat('Jawaban toko', 'Periksa apakah jawaban chatbot toko sesuai aturan tokomu, lalu buat daftar koreksinya.', '#/toko', 'Mulai periksa jawaban'),
       alat('Banding dua alat', 'Nilai dua alat pada tugas yang sama tanpa tahu mana yang mana, dan lihat apakah selisihnya cukup berarti.', '#/banding', 'Mulai banding alat')),
-    actions(button('Lihat data contoh', () => aksi(async () => { await mulaiContoh(); location.hash = '#/'; }), '', { id: 'contoh-awal' })),
   ];
 }
 

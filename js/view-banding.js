@@ -87,7 +87,7 @@ export function viewUji(s, [id]) {
   const soalToko = [...s.q.values()].sort((a, b) => a.no - b.no);
   return [
     judul(t.name, link('Ke Banding', '#/banding', 'btn--small')),
-    h('p', {}, `Alat A: ${t.a}. Alat B: ${t.b}.`),
+    h('p', {}, `A = ${t.a}. B = ${t.b}.`),
     hint(`${t.job ? `Pekerjaan: ${t.job}. ` : ''}${t.period ? `Periode: ${t.period}. ` : ''}${tulisHari(t.day)}.`),
     h('ol', { class: 'langkah' },
       h('li', {}, h('span', {}, `Tugas: ${tasks.length}`)),
@@ -141,7 +141,7 @@ export function viewIsiUji(s, [id]) {
   const jalankan = async (rows, timpa) => kabarHasil(await app.repo.isiHasil(id, side, rows.map((r) => ({ cost: null, dur: null, ...r })), { timpa }));
   return [
     judul('Isi jawaban', ke(id)),
-    h('div', { class: 'actions pilih-sisi', role: 'group', 'aria-label': 'Alat yang sedang diisi' }, ['A', 'B'].map((x) => button(`Alat ${x}: ${t[x.toLowerCase()]}`, () => { d.side = x; hooks.render(); }, `btn--nilai ${side === x ? 'aktif' : ''}`, { id: `sisi-${x}`, 'aria-pressed': String(side === x) }))),
+    h('div', { class: 'actions pilih-sisi', role: 'group', 'aria-label': 'Alat yang sedang diisi' }, ['A', 'B'].map((x) => button(`${x} = ${t[x.toLowerCase()]}`, () => { d.side = x; hooks.render(); }, `btn--nilai ${side === x ? 'aktif' : ''}`, { id: `sisi-${x}`, 'aria-pressed': String(side === x) }))),
     h('p', {}, `Sedang mengisi ${t[side.toLowerCase()]}: ${[...ada.values()].filter(Boolean).length} dari ${tasks.length} tugas sudah ada jawabannya.`),
     tasks.length ? [
       bagianTempel({ kunci: `${id}:${side}`, huruf: 'T', soal: tasks.map((x) => ({ no: x.no, text: x.text })), ada, pembuka: 'Kerjakan setiap tugas berikut.', jalankan }),
@@ -199,8 +199,8 @@ export function viewNilai(s, [id]) {
     t.seen ? peringatan('Hasil uji ini sudah pernah dibuka. Penilaian sesudahnya tidak dihitung buta.') : null,
     !x ? h('p', {}, 'Belum ada jawaban untuk dinilai.') : [
       h('p', { role: 'status' }, `${sudah} dari ${berisi.length} tugas selesai dinilai.`),
-      !berisi.some(belum) ? note('Semua sudah dinilai. ', h('a', { href: `#/banding/hasil/${id}` }, 'Lihat hasil')) : null,
-      field('Yang dilewati', pilih('nl-saring', d, 'saring', [['belum', 'Hanya yang belum dinilai'], ['semua', 'Semua tugas']], hooks.render)),
+      !berisi.some(belum) ? h('div', {}, note('Semua sudah dinilai.'), actions(link('Lihat hasil', `#/banding/hasil/${id}`))) : null,
+      field('Yang ditampilkan', pilih('nl-saring', d, 'saring', [['belum', 'Hanya yang belum dinilai'], ['semua', 'Semua tugas']], hooks.render)),
       h('section', { class: 'block' }, h('h2', {}, `Tugas T${x.no}`), panjang(x.text, `nt-${x.id}`),
         x.expect ? h('div', {}, h('span', { class: 'label' }, 'Jawaban harapan'), panjang(x.expect, `ne-${x.id}`)) : null),
       bocor ? peringatan('Salah satu jawaban menyebut nama alat. Penilaian buta untuk tugas ini bisa bocor.') : null,
@@ -225,7 +225,7 @@ export function isiHasil(data, awalan) {
   return [
     h('p', { class: `kesimpulan kesimpulan--${k.kode}` }, k.teks),
     hint(`Cara menilai: ${cara}.${r.diubah ? ` ${r.diubah} penilaian diubah sesudah hasil dibuka.` : ''} Ini hanya tentang tugas-tugas ini, bukan tentang alatnya secara umum.`),
-    table(`Ketepatan pada ${r.pasangan} pasangan`, ['Hasil', 'Tugas'], [
+    table(`Ketepatan pada ${r.pasangan} pasangan`, ['Hasil', 'Jumlah tugas'], [
       [`Benar, ${t.a}`, `${r.benarA} dari ${r.pasangan}`], [`Benar, ${t.b}`, `${r.benarB} dari ${r.pasangan}`],
       [`Hanya ${t.a} yang benar`, String(r.hanyaA.length)], [`Hanya ${t.b} yang benar`, String(r.hanyaB.length)],
       ['Dua-duanya benar', String(r.dua)], ['Dua-duanya salah', String(r.nol)]], ['', 'angka']),

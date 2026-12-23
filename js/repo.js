@@ -11,9 +11,12 @@ import { STORES, KV, BATAS, M, sah, huruf, lepaskanYatim, hitungAlur } from './s
 import { susunCadangan, bacaCadangan } from './cadangan.js';
 
 export { Ditolak, tolak };
+// Berawalan waktu dan nomor urut, supaya urutan di IndexedDB (menurut kunci) sama dengan urutan dibuat.
+let urutId = 0;
 export function idBaru() {
-  const b = crypto.getRandomValues(new Uint8Array(12));
-  return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  const b = crypto.getRandomValues(new Uint8Array(6));
+  urutId = (urutId + 1) % 1679616;
+  return Date.now().toString(36).padStart(9, '0') + urutId.toString(36).padStart(4, '0') + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 }
 export const BASI = 'Data ini sudah diubah (mungkin di tab lain). Isianmu belum disimpan. Lihat data terbaru, lalu ulangi.';
 export const hurufTerpakai = (s) => {

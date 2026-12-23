@@ -58,7 +58,7 @@ export async function isiContoh(repo, now) {
   const hari = hariDari(now);
   const lalu = (n) => hariDari(now - n * 86400000);
   let k = 0;
-  const id = (a) => `c-${a}-${(k += 1)}`;
+  const id = (a) => `c-${a}-${String((k += 1)).padStart(4, '0')}`;
 
   // biaya: angka karangan, bukan harga penyedia mana pun
   const gambar = id('src'); const teksSrc = id('src'); const paket = id('src'); const bulanan = id('src');

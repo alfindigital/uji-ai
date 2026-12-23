@@ -210,7 +210,7 @@ function halamanKarya(s, job) {
       })), hooks.render) : h('p', {}, 'Belum ada karya. Satu karya = satu hasil yang bisa diterima atau ditolak pemesan.')),
     section('Catatan percobaan',
       actions(button('Catat biaya', () => formBiaya(job, null), 'btn--primary', { id: 'biaya-baru' })),
-      costs.length ? halaman([...costs].reverse(), tampilan, `c:${job.id}`, 20, (isi) => h('ul', { class: 'daftar' }, isi.map((c) => h('li', {},
+      costs.length ? halaman([...costs].sort((a, b) => b.day.localeCompare(a.day) || b.id.localeCompare(a.id)), tampilan, `c:${job.id}`, 20, (isi) => h('ul', { class: 'daftar' }, isi.map((c) => h('li', {},
         h('span', { class: 'utama' }, rupiah(c.amount)), h('span', { class: 'ket' }, `${tulisHari(c.day)}, ${TAHAP[c.stage].toLowerCase()}, ${s.work.get(c.work)?.name || 'biaya umum'}. ${c.snap.name}${c.snap.cur === 'USD' ? `, kurs ${rupiah(c.kurs)}` : ''}${c.note ? `. ${c.note}` : ''}`),
         actions(button('Ubah', () => formBiaya(job, c), 'btn--small', { id: `cu-${c.id}` }),
           button('Hapus', () => tanyaHapus('Hapus catatan biaya?', `${rupiah(c.amount)}, ${tulisHari(c.day)}.`, () => app.repo.hapusBiaya(c.id, c.v)), 'btn--small btn--danger', { id: `ch-${c.id}` }))))), hooks.render)

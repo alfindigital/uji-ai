@@ -107,7 +107,7 @@ export function unduh(nama, isiBerkas, type) {
 
 // kelasKolom: kelas per kolom (mis. 'angka' untuk rata kanan). Di layar sempit tiap baris jadi satu blok
 // berlabel (data-label), jadi tidak perlu geser samping.
-export const table = (caption, head, rows, kelasKolom = []) => h('div', { class: 'tablewrap' },
+export const table = (caption, head, rows, kelasKolom = []) => h('div', { class: head.length > 3 ? 'tablewrap tablewrap--tumpuk' : 'tablewrap' },
   h('table', {}, h('caption', {}, caption), h('thead', {}, h('tr', {}, head.map((x, i) => h('th', { scope: 'col', class: kelasKolom[i] }, x)))),
     h('tbody', {}, rows.map((r) => h('tr', {}, r.map((c, i) => h(i ? 'td' : 'th', { class: kelasKolom[i], scope: i ? null : 'row', 'data-label': head[i] || null }, c)))))));
 

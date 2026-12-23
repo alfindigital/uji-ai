@@ -138,12 +138,12 @@ table { border-collapse: collapse; width: 100%; }
 .tablewrap th[scope="row"] { font-weight: 600; }
 .tablewrap .angka { text-align: right; }
 @media (max-width: 559px) {
-  .tablewrap thead { position: absolute; left: -999px; }
-  .tablewrap table, .tablewrap caption, .tablewrap tbody, .tablewrap tr, .tablewrap th, .tablewrap td { display: block; }
-  .tablewrap tr { border-bottom: 2px solid var(--garis); padding: 4px 0; }
-  .tablewrap th[scope="row"] { border: 0; font-weight: 700; }
-  .tablewrap td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 2px 6px; }
-  .tablewrap td::before { content: attr(data-label); color: var(--muted); }
+  .tablewrap--tumpuk thead { position: absolute; left: -999px; }
+  .tablewrap--tumpuk table, .tablewrap--tumpuk caption, .tablewrap--tumpuk tbody, .tablewrap--tumpuk tr, .tablewrap--tumpuk th, .tablewrap--tumpuk td { display: block; }
+  .tablewrap--tumpuk tr { border-bottom: 2px solid var(--garis); padding: 4px 0; }
+  .tablewrap--tumpuk th[scope="row"] { border: 0; font-weight: 700; }
+  .tablewrap--tumpuk td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 2px 6px; }
+  .tablewrap--tumpuk td::before { content: attr(data-label); color: var(--muted); }
 }
 
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 3px solid var(--garis); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
