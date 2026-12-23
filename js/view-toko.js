@@ -83,7 +83,7 @@ function formAturan(rec) {
         field('Kode singkat (misalnya R1)', teks('at-kode', d, 'code')),
         field('Topik (boleh kosong)', teks('at-topik', d, 'topic')),
         field('Kalimat aturan', teks('at-teks', d, 'text', { rows: '3' })),
-        field('Fakta yang bisa dicek, satu per baris (boleh kosong)', area, 'Contoh: 7 hari | Rp25.000 | 10% | jam 09.00-17.00 | wajib: nota | dilarang: gratis'),
+        field('Fakta yang dicari di jawaban, satu per baris (boleh kosong)', area, 'Contoh: 7 hari | Rp25.000 | 10% | jam 09.00-17.00 | wajib: nota | dilarang: gratis'),
         terbaca,
         rec ? hint('Jawaban yang sudah dinilai tetap memakai aturan lama.') : null,
       ];
@@ -100,7 +100,7 @@ export function viewAturan(s) {
     rules.length ? h('ul', { class: 'daftar' }, rules.map((r) => h('li', {},
       h('span', { class: 'utama' }, h('span', { class: 'kode' }, r.code), ` ${r.topic}`),
       h('span', { class: 'ket' }, r.text),
-      h('span', { class: 'hint' }, r.facts.length ? `Dicek: ${r.facts.map(tulisFakta).join('; ')}` : 'Tidak ada fakta yang dicek otomatis.'),
+      h('span', { class: 'hint' }, r.facts.length ? `Dicari di jawaban: ${r.facts.map(tulisFakta).join('; ')}` : 'Tidak ada fakta yang dicari.'),
       actions(button('Ubah', () => formAturan(r), 'btn--small', { id: `au-${r.id}`, 'aria-label': `Ubah aturan ${r.code}` }),
         button('Hapus', () => tanyaHapus('Hapus aturan?', `${r.code}. Pertanyaan yang merujuknya jadi "belum ada aturannya". Jawaban yang sudah dinilai tetap menyimpan salinannya.`, () => app.repo.hapusAturan(r.id, r.v)), 'btn--small btn--danger', { id: `ah-${r.id}`, 'aria-label': `Hapus aturan ${r.code}` })))))
       : h('p', {}, 'Belum ada aturan. Contoh: "Retur paling lambat 7 hari sejak barang diterima." dengan fakta "7 hari".'),
