@@ -2,7 +2,7 @@
 
 Tiga alat untuk orang yang memakai AI dalam pekerjaannya. Semuanya jalan di satu perangkat, tanpa server, tanpa akun, dan tanpa memanggil layanan AI apa pun.
 
-**Coba langsung:** https://uji-ai.pages.dev
+**Coba langsung:** https://uji-ai.alfindigital.com
 
 - **Biaya per karya.** Berapa biaya AI untuk satu gambar, video, atau teks yang diterima, atau untuk satu transaksi otomasi yang selesai.
 - **Uji jawaban toko.** Apakah jawaban chatbot toko sesuai dengan aturan tokomu, dan mana yang harus dikoreksi.

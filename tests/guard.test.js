@@ -104,5 +104,5 @@ test('kontrol bawaan browser ikut tema yang dipilih (color-scheme terikat)', () 
   assert.match(css, /:root:not\(\[data-theme="terang"\]\) \{\s*color-scheme: dark;/);
 });
 test('README punya tautan demo dan tidak mengaku lebih dari yang dikerjakan', () => {
-  assert.ok(read('README.md').includes('**Coba langsung:** DEMO_URL'));
+  assert.ok(read('README.md').includes('**Coba langsung:** https://'));
 });
