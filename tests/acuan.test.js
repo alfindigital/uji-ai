@@ -58,7 +58,7 @@ test('otomasi: 80 selesai, 80 + 30 + 10 jalan Rp50: total Rp6.000, Rp75 per tran
 
 test('aturan retur 7 hari', () => {
   const f = [bacaFakta('7 hari')];
-  const h = (j) => periksaJawaban(f, j).hasil;
+  const h = (j) => periksaJawaban(f, j, { teks: 'Retur paling lambat 7 hari.', topik: 'Retur' }).hasil;
   assert.equal(h('14 hari'), 'beda');
   assert.equal(h('seminggu'), 'cocok');
   assert.equal(h('7x24 jam'), 'cocok');

@@ -8,6 +8,14 @@ const RETUR = ['7 hari'];
 const ONGKIR = ['Rp25.000'];
 const DISKON = ['10%'];
 const BUKA = ['jam 09.00-17.00'];
+// kalimat aturan tempat fakta itu berasal: kata-katanya ikut dikenal
+const ATURAN = new Map([
+  [RETUR, { teks: 'Retur paling lambat 7 hari setelah barang diterima.', topik: 'Retur' }],
+  [ONGKIR, { teks: 'Ongkos kirim Rp25.000.', topik: 'Ongkir' }],
+  [DISKON, { teks: 'Diskon member 10%.', topik: 'Diskon' }],
+  [BUKA, { teks: 'Toko buka jam 09.00 sampai 17.00.', topik: 'Jam buka' }],
+]);
+const ctx = (f) => ATURAN.get(f) || (f.some((x) => /nota|cod/.test(x)) ? { teks: 'Retur wajib menyertakan nota pembelian. Pembayaran lewat transfer.' } : undefined);
 const KORPUS = [
   // acuan dari brief
   [RETUR, 'Retur bisa dalam 14 hari.', 'beda'],
@@ -60,7 +68,7 @@ const KORPUS = [
   [RETUR, 'Retur 7 hari. Untuk member 1 bulan.', 'banyak'],
   [RETUR, 'Retur 7 hari (seminggu).', 'cocok'],
   // uang
-  [ONGKIR, 'Ongkirnya Rp25.000 ke seluruh Jawa.', 'cocok'],
+  [ONGKIR, 'Ongkirnya Rp25.000 ke seluruh Jawa.', 'baca'],
   [ONGKIR, 'Ongkirnya Rp 25.000,- saja.', 'cocok'],
   [ONGKIR, 'Ongkirnya Rp. 25.000 ya.', 'cocok'],
   [ONGKIR, 'Ongkirnya 25rb.', 'cocok'],
@@ -111,7 +119,7 @@ test(`korpus ${KORPUS.length} kalimat`, () => {
   assert.ok(KORPUS.length >= 60);
   const gagal = [];
   for (const [facts, kalimat, harap] of KORPUS) {
-    const r = periksaJawaban(F(...facts), kalimat);
+    const r = periksaJawaban(F(...facts), kalimat, ctx(facts));
     if (r.hasil !== harap) gagal.push(`${facts.join(' + ')} | ${kalimat} -> ${r.hasil} (${r.pesan}), harusnya ${harap}`);
   }
   assert.deepEqual(gagal, []);
@@ -119,13 +127,13 @@ test(`korpus ${KORPUS.length} kalimat`, () => {
 
 test('saran penilaian hanya untuk hasil tegas', () => {
   for (const [facts, kalimat] of KORPUS) {
-    const r = periksaJawaban(F(...facts), kalimat);
+    const r = periksaJawaban(F(...facts), kalimat, ctx(facts));
     assert.equal(r.usul, r.hasil === 'cocok' ? 'benar' : r.hasil === 'beda' ? 'salah' : '', kalimat);
   }
 });
 
 test('pesan beda menyebut kedua angka dan potongan kalimatnya', () => {
-  const r = periksaJawaban(F('7 hari'), 'Halo Kak. Retur bisa 14 hari ya. Terima kasih.');
+  const r = periksaJawaban(F('7 hari'), 'Halo Kak. Retur bisa 14 hari ya. Terima kasih.', ctx(RETUR));
   assert.equal(r.pesan, 'beda: jawaban 14 hari, aturan 7 hari');
   assert.equal(r.rinci[0].kutip, 'Retur bisa 14 hari ya.');
 });
