@@ -54,7 +54,8 @@ export function tampilJawaban(s, a) {
   return out;
 }
 export const jawabanPutaran = (s, round) => [...s.ans.values()].filter((a) => a.round === round).map((a) => tampilJawaban(s, a)).sort((a, b) => a.no - b.no);
-export const putaranUrut = (s) => [...s.round.values()].sort((a, b) => (a.day === b.day ? a.name.localeCompare(b.name, 'id', { numeric: true }) : a.day < b.day ? -1 : 1));
+// tanggal, lalu waktu dibuat (id diawali waktu)
+export const putaranUrut = (s) => [...s.round.values()].sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id));
 export const tugasUji = (s, test) => [...s.task.values()].filter((t) => t.test === test).sort((a, b) => a.no - b.no);
 export const hasilUji = (s, test) => [...s.res.values()].filter((r) => r.test === test);
 
@@ -424,11 +425,12 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       await w.put('ans', { ...x, verdict, v: a.v + 1 });
       return {};
     }),
-    catatKoreksi: (id, v, teks) => tulis(async (w, s) => {
+    // asal = catatan yang terlihat saat mulai mengetik. Hanya catatan yang berubah di tempat lain yang menolak.
+    catatKoreksi: (id, asal, teks) => tulis(async (w, s) => {
       const a = ambil(s, 'ans', id, 'Baris jawaban');
       const note = panjang(teks, M.koreksi, 'Catatan koreksi');
       if (note === a.note) return { tetap: true };
-      cekVersi(a, v);
+      if (a.note !== asal) tolak('Catatan ini sudah diubah (mungkin di tab lain). Isianmu belum disimpan.');
       await w.put('ans', { ...a, note, v: a.v + 1 });
       return {};
     }),

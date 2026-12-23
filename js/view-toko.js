@@ -18,7 +18,7 @@ const soalUrut = (s) => [...s.q.values()].sort((a, b) => a.no - b.no);
 const kembali = () => link('Ke Jawaban Toko', '#/toko', 'btn--small');
 const opsiAturan = (s) => [['', 'Belum ada aturannya'], ...[...s.rule.values()].map((r) => [r.id, `${r.code}: ${r.text.slice(0, 60)}`])];
 
-export const hasilRingkas = (r) => `${r.benar} benar dari ${r.dinilai} yang dinilai, ${r.belum} belum dinilai${r.persen === null ? '' : ` (${r.persen}% dari yang dinilai)`}`;
+export const hasilRingkas = (r) => `${r.benar} benar dari ${r.dinilai} yang dinilai, ${r.belum} belum dinilai${r.persen === null ? '' : ` (${r.persen} dari yang dinilai)`}`;
 
 function formPutaran(s) {
   formulir({
@@ -35,11 +35,14 @@ function formPutaran(s) {
 
 export function viewToko(s) {
   const rounds = putaranUrut(s).reverse();
-  const d = draf('banding-putaran', () => ({ baru: rounds[0]?.id || '', lama: rounds[1]?.id || '' }));
+  const d = draf('banding-putaran', () => ({ baru: '', lama: '', dipilih: false }));
+  // selama belum dipilih sendiri, bawaannya selalu dua putaran terakhir
+  if (!d.dipilih) { d.baru = rounds[0]?.id || ''; d.lama = rounds[1]?.id || ''; }
+  const dipilih = () => { d.dipilih = true; };
   const opsi = rounds.map((r) => [r.id, `${r.name} (${tulisHari(r.day)})`]);
   return [
     judul('Jawaban Toko'),
-    hint('Periksa apakah jawaban chatbot toko sesuai aturan toko. Aplikasi memberi saran, kamu yang menilai.'),
+    hint('Periksa apakah jawaban chatbot toko sesuai aturan toko. Saran aplikasi dari angka dan kata, bukan dari makna. Kamu yang menilai.'),
     h('ol', { class: 'langkah' },
       h('li', {}, link(`Aturan toko (${s.rule.size})`, '#/toko/aturan')),
       h('li', {}, link(`Pertanyaan uji (${s.q.size})`, '#/toko/tanya'))),
@@ -52,7 +55,7 @@ export function viewToko(s) {
         return h('li', {}, h('a', { href: `#/toko/putaran/${r.id}`, class: 'utama' }, r.name), h('span', { class: 'ket' }, `${tulisHari(r.day)}. ${hasilRingkas(x)}.`));
       })) : h('p', {}, 'Belum ada putaran.')),
     rounds.length > 1 ? section('Bandingkan dua putaran',
-      h('div', { class: 'baris-isian' }, field('Putaran baru', pilih('bd-baru', d, 'baru', opsi)), field('Dibandingkan dengan', pilih('bd-lama', d, 'lama', opsi))),
+      h('div', { class: 'baris-isian' }, field('Putaran baru', pilih('bd-baru', d, 'baru', opsi, dipilih)), field('Dibandingkan dengan', pilih('bd-lama', d, 'lama', opsi, dipilih))),
       actions(button('Bandingkan', () => {
         if (!s.round.has(d.baru) || !s.round.has(d.lama) || d.baru === d.lama) dialog('Belum bisa', h('p', {}, 'Pilih dua putaran yang berbeda.'), [], 'Mengerti');
         else location.hash = `#/toko/banding/${d.baru}/${d.lama}`;

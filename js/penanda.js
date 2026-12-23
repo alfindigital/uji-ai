@@ -13,7 +13,10 @@ export const catatanSalin = 'Menjawab banyak pertanyaan dalam satu obrolan bisa 
 
 // huruf: 'P' atau 'T'. soal: [{ no, text }] yang dikenal.
 export function uraiTempel(teks, huruf, soal) {
-  const pola = new RegExp(`^[ \\t]*(\\*\\*|__|#{1,6}[ \\t]*)?\\[[ \\t]*${huruf}[ \\t]*(\\d{1,5})[ \\t]*\\](\\*\\*|__)?[ \\t]*(?::(?![=/()])[ \\t]*)?(\\*\\*|__)?`, 'i');
+  // awalan daftar atau kutipan dari salinan obrolan: "- ", "* ", "> ", "1. ", "**", "###"
+  const pola = new RegExp(`^(?:[ \\t]*(?:[-*>\u2022+]|\\d{1,3}[.)](?=[ \\t])))*[ \\t]*(\\*\\*|__|#{1,6}[ \\t]*)?\\[[ \\t]*${huruf}[ \\t]*(\\d{1,5})[ \\t]*\\](\\*\\*|__)?[ \\t]*(?::(?![=/()])[ \\t]*)?(\\*\\*|__)?`, 'i');
+  // penanda yang tersisa di tengah jawaban: mungkin dua jawaban menyatu
+  const sisipan = new RegExp(`\\[\\s*${huruf}\\s*\\d{1,5}\\s*\\]`, 'i');
   const bagian = [];
   const luar = [];
   let kini = null;
@@ -40,10 +43,12 @@ export function uraiTempel(teks, huruf, soal) {
   const takDikenal = [];
   const kosong = [];
   const mirip = [];
+  const campur = [];
   for (const [no, list] of per) {
     if (!kenal.has(no)) { takDikenal.push({ no, isi: list.join('\n---\n') }); continue; }
     const berisi = list.filter(Boolean);
     if (!berisi.length) kosong.push(no);
+    else if (list.length === 1 && sisipan.test(berisi[0])) campur.push({ no, isi: berisi[0] });
     else if (list.length > 1) dobel.push({ no, pilihan: berisi });
     else {
       jawaban.push({ no, isi: berisi[0] });
@@ -51,5 +56,5 @@ export function uraiTempel(teks, huruf, soal) {
     }
   }
   const hilang = soal.filter((x) => !per.has(x.no)).map((x) => x.no);
-  return { jawaban, dobel, takDikenal, kosong, hilang, mirip, luar: bersih(luar.join('\n')), ada: bagian.length };
+  return { jawaban, campur, dobel, takDikenal, kosong, hilang, mirip, luar: bersih(luar.join('\n')), ada: bagian.length };
 }

@@ -1,6 +1,6 @@
 // Laporan cetak dan teks siap salin. Teks panjang dicetak utuh.
 import { h, cetak } from './ui.js';
-import { ringkasPutaran, hitungBanding, kesimpulan, caraNilai, tulisP, tulisDurasi, NILAI } from './hitung.js';
+import { ringkasPutaran, hitungBanding, kesimpulan, caraNilai, tulisP, penjelasanP, LANGKAH_BERIKUT, tulisDurasi, NILAI } from './hitung.js';
 import { rupiah } from './uang.js';
 import { tulisHari } from './tanggal.js';
 
@@ -25,7 +25,7 @@ export function cetakPutaran(round, list) {
   cetak(
     h('h1', {}, `Laporan uji jawaban toko: ${round.name}`),
     h('p', {}, `Tanggal putaran ${tulisHari(round.day)}. Penilaian dilakukan manusia.`),
-    h('p', { class: 'c-tegas' }, `${x.benar} benar dari ${x.dinilai} yang dinilai${x.persen === null ? '' : ` (${x.persen}%)`}. Belum dinilai: ${x.belum} dari ${x.jumlah}.`),
+    h('p', { class: 'c-tegas' }, `${x.benar} benar dari ${x.dinilai} yang dinilai${x.persen === null ? '' : ` (${x.persen})`}. Belum dinilai: ${x.belum} dari ${x.jumlah}.`),
     tabel(['Hasil', 'Jumlah'], [['Benar', String(x.benar)], ['Salah', String(x.salah)], ['Tidak menjawab', String(x.tak)], ['Belum dinilai', String(x.belum)]], 1),
     h('h2', {}, `Daftar koreksi (${salah.length})`),
     salah.length ? salah.map((a) => h('section', { class: 'c-soal' },
@@ -49,9 +49,11 @@ export function cetakBanding(data) {
     h('h1', {}, `Banding dua alat: ${t.name}`),
     h('p', {}, `${t.a} dan ${t.b}. ${t.job ? `Pekerjaan: ${t.job}. ` : ''}${t.period ? `Periode: ${t.period}. ` : ''}Tanggal ${tulisHari(t.day)}.`),
     h('p', { class: 'c-tegas' }, k.teks),
+    k.kode === 'belum' ? h('p', {}, LANGKAH_BERIKUT) : null,
     h('p', {}, `Cara menilai: ${caraNilai(r)}.${r.kembar ? ` ${r.kembar} tugas teksnya sama persis dengan tugas lain.` : ''}${r.diubah ? ` ${r.diubah} penilaian diubah sesudah hasil dibuka.` : ''} Hanya berlaku untuk tugas-tugas ini.`),
     tabel(['Ketepatan', 'Jumlah'], [['Pasangan tugas', String(r.pasangan)], [`Benar, ${t.a}`, String(r.benarA)], [`Benar, ${t.b}`, String(r.benarB)],
       [`Hanya ${t.a} benar`, String(r.hanyaA.length)], [`Hanya ${t.b} benar`, String(r.hanyaB.length)], ['Dua-duanya benar', String(r.dua)], ['Dua-duanya salah', String(r.nol)], ['p uji tanda dua sisi', tulisP(r.uji.p)]], 1),
+    r.uji.p === null ? null : h('p', {}, penjelasanP(r.uji.p)),
     h('p', {}, `Dilewatkan ${t.a}: ${no(r.lewatA)}. Dilewatkan ${t.b}: ${no(r.lewatB)}.`),
     h('h2', {}, 'Biaya dan durasi'),
     r.biaya.n ? tabel([`Pada ${r.biaya.n} tugas`, t.a, t.b], [['Total biaya', rupiah(r.biaya.a), rupiah(r.biaya.b)],

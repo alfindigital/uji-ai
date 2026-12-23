@@ -56,7 +56,8 @@ Aplikasi memberi peringatan mulai 90 persen. Teks yang terlalu panjang ditolak d
 ## Keputusan yang diambil
 
 - Fakta aturan diketik satu per baris (misalnya `7 hari`, `Rp25.000`, `jam 09.00-17.00`, `wajib: garansi`, `larang: gratis`).
-- Saran sengaja hati-hati: ada kata sangkalan, "lebih dari", "setelah", "setengah", atau lebih dari satu angka berarti "baca sendiri".
+- Saran "cocok" atau "beda" hanya keluar kalau **seluruh** jawaban berisi kata yang dikenal aplikasi: sapaan, kata umum, satuan, dan kata dari kalimat aturan serta topiknya. Satu kata asing, kata sangkalan, syarat, pembanding, rentang, atau angka kedua berarti "baca sendiri". Akibatnya banyak jawaban wajar juga jadi "baca sendiri"; itu disengaja.
+- Tulis kalimat aturan dan topik memakai kata yang biasa dipakai chatbotmu, supaya lebih banyak jawaban bisa diberi saran.
 - Banding dua alat hanya memakai rupiah untuk biaya.
 - Tempel jawaban banding memakai penanda `[T1]`, jawaban toko memakai `[P1]`. Penanda hanya dibaca di awal baris.
 - Nomor pertanyaan tidak bisa diganti sesudah masuk putaran, dan tidak dipakai ulang.
@@ -65,7 +66,7 @@ Aplikasi memberi peringatan mulai 90 persen. Teks yang terlalu panjang ditolak d
 
 ## Kelemahan yang diketahui
 
-- Saran dicocokkan lewat angka dan kata, bukan makna. Jawaban bisa memuat angka yang benar untuk hal yang salah. Baca jawabannya.
+- Saran dari angka dan kata, bukan dari makna. Kalimat yang lolos tetap bisa salah dengan cara yang tidak terduga. Baca jawabannya.
 - Penilaian buta hanya sekuat ingatanmu: kalau kamu sendiri yang mengetik jawabannya, kamu mungkin mengenali alatnya. Nama alat yang muncul di dalam jawaban diperingatkan, gaya bahasanya tidak.
 - Menjawab banyak pertanyaan dalam satu obrolan bisa berbeda dari menanyakannya satu per satu.
 - Uji tanda dengan sedikit tugas hampir selalu berakhir "belum cukup bukti". Perbedaan kecil butuh banyak tugas.

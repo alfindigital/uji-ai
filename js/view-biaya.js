@@ -218,7 +218,7 @@ function halamanKarya(s, job) {
 }
 
 function halamanOtomasi(s, job) {
-  const flows = dari(s, 'flow', job.id).sort((a, b) => (a.from === b.from ? a.name.localeCompare(b.name, 'id', { numeric: true }) : a.from.localeCompare(b.from)));
+  const flows = dari(s, 'flow', job.id).sort((a, b) => (a.from === b.from ? a.id.localeCompare(b.id) : a.from.localeCompare(b.from)));
   const baris = flows.map((f) => ({ f, r: ringkasAlur(f) }));
   const terbuang = (r) => (r.terbuang === null ? 'tidak dihitung' : rupiah(r.terbuang));
   const per = (r) => (r.perTransaksi === null ? 'belum ada transaksi selesai' : rupiah(r.perTransaksi));

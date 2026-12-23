@@ -1,5 +1,5 @@
 // Semua hitungan yang ditampilkan: biaya per karya, otomasi, putaran uji, banding dua alat, topik. Murni.
-import { SEJUTA, bulatBagi } from './uang.js';
+import { SEJUTA, bulatBagi, persen } from './uang.js';
 import { kunci, rapikan } from './teks.js';
 
 const jumlah = (rows, f) => rows.reduce((a, r) => a + f(r), 0n);
@@ -47,7 +47,8 @@ export function ringkasPutaran(items) {
     if (!a.answer) r.kosong += 1;
   }
   r.dinilai = r.benar + r.salah + r.tak;
-  r.persen = r.dinilai ? Math.round((r.benar * 100) / r.dinilai) : null;
+  // selalu ditampilkan bersama pecahannya; tidak pernah membulat jadi 100% atau 0%
+  r.persen = r.dinilai ? persen(BigInt(r.benar), BigInt(r.dinilai)) : null;
   return r;
 }
 export const sidikAturan = (x) => JSON.stringify([rapikan(x.qtext), rapikan(x.rtext), x.facts]);
@@ -175,6 +176,14 @@ export function hitungBanding(tasks, res) {
   }
   return out;
 }
+
+// Arti angka p untuk orang awam.
+export function penjelasanP(p) {
+  if (p === null) return '';
+  const n = p < 0.01 ? 'kurang dari 1%' : p > 0.99 ? 'hampir 100%' : `sekitar ${Math.round(p * 100)}%`;
+  return `Arti angka p: seandainya kedua alat sebenarnya sama bagus, peluang muncul selisih sebesar ini atau lebih hanya karena kebetulan ${n}.`;
+}
+export const LANGKAH_BERIKUT = 'Langkah berikutnya: tambah tugas dari pekerjaan sehari-hari yang kemungkinan dijawab berbeda oleh kedua alat (misalnya yang sulit). Tentukan jumlahnya sebelum mulai menilai, nilai semuanya, baru buka hasilnya. Jangan menambah tugas sambil mengintip hasil sampai hasilnya sesuai harapan, karena kesimpulannya jadi tidak bisa dipercaya.';
 
 // Kalimat kesimpulan. Tidak pernah menyebut pemenang umum, dan ditahan selama penilaian belum selesai.
 export function kesimpulan(h, namaA, namaB) {

@@ -203,7 +203,8 @@ test('ringkasan putaran: persen hanya kalau ada yang dinilai; banding menandai y
 test('tempel: dobel, tak dikenal, hilang, kosong, teks luar, gema soal', () => {
   const soal = [{ no: 1, text: 'satu?' }, { no: 2, text: 'dua?' }, { no: 3, text: 'tiga?' }, { no: 4, text: 'empat?' }];
   const r = uraiTempel('halo\n**[P1]** jawab\nbaris dua [P2] bukan penanda\n [p2]: a\n[P2] b\n[P9] x\n[P3]\n', 'P', soal);
-  assert.deepEqual(r.jawaban, [{ no: 1, isi: 'jawab\nbaris dua [P2] bukan penanda' }]);
+  // penanda di tengah baris tidak memisah, tetapi jawabannya ditahan untuk diputuskan pengguna
+  assert.deepEqual([r.jawaban, r.campur], [[], [{ no: 1, isi: 'jawab\nbaris dua [P2] bukan penanda' }]]);
   assert.deepEqual(r.dobel, [{ no: 2, pilihan: ['a', 'b'] }]);
   assert.deepEqual([r.takDikenal.map((x) => x.no), r.hilang, r.kosong, r.luar], [[9], [4], [3], 'halo']);
   assert.deepEqual(uraiTempel(teksSalin('P', soal, 'Jawab.'), 'P', soal).mirip, [1, 2, 3, 4]);
@@ -352,8 +353,8 @@ test('lewat tengah malam: hari ini ikut jam; id berurutan menurut waktu', () => 
 test('lama dalam jam: angka lain ditandai beda, angka sama cocok', async () => {
   const { bacaFakta, periksaJawaban } = await import('../js/fakta.js');
   const facts = [bacaFakta('2 jam')];
-  assert.equal(periksaJawaban(facts, 'Dibalas dalam 3 jam.').hasil, 'beda');
-  assert.equal(periksaJawaban(facts, 'Dibalas dalam 2 jam.').hasil, 'cocok');
+  assert.equal(periksaJawaban(facts, 'Dibalas dalam 3 jam.', { teks: 'Chat dibalas dalam 2 jam.' }).hasil, 'beda');
+  assert.equal(periksaJawaban(facts, 'Dibalas dalam 2 jam.', { teks: 'Chat dibalas dalam 2 jam.' }).hasil, 'cocok');
   // titik menempel ke kata: kedua ujung rentang tetap terbaca, jadi tidak disebut cocok
   assert.equal(periksaJawaban([bacaFakta('5 hari')], 'Ready.3-5 hari').hasil, 'banyak');
 });

@@ -2,7 +2,7 @@
 import { h, button, link, hint, note, peringatan, actions, judul, section, field, teks, pilih, halaman, panjang, table, unduh, dialog, tanggalIsian } from './ui.js';
 import { app, aksi, draf, formulir, tanyaHapus, hooks, pergi, dalamDialog } from './ctx.js';
 import { tugasUji, hasilUji } from './repo.js';
-import { hitungBanding, kesimpulan, caraNilai, tulisP, tulisDurasi, sebutNama, bandingPeriode } from './hitung.js';
+import { hitungBanding, kesimpulan, caraNilai, tulisP, penjelasanP, LANGKAH_BERIKUT, tulisDurasi, sebutNama, bandingPeriode } from './hitung.js';
 import { rupiah, tulisIsian } from './uang.js';
 import { csvAlat, csvHasilBanding, csvAntarPeriode } from './ekspor.js';
 import { bagianTempel, pilihCsv, pratinjauCsv, contohCsv } from './view-impor.js';
@@ -47,7 +47,7 @@ function formBekuBaru(beku) {
 }
 
 export function viewBanding(s) {
-  const tests = [...s.test.values()].sort((a, b) => b.day.localeCompare(a.day));
+  const tests = [...s.test.values()].sort((a, b) => b.day.localeCompare(a.day) || b.id.localeCompare(a.id));
   const beku = [...s.beku.values()].sort((a, b) => b.at - a.at);
   const d = draf('antar', () => ({ lama: '', baru: '' }));
   const opsi = [...beku.map((b) => [b.id, `Beku: ${b.name} (${tulisHari(b.day)})`]), ...tests.map((t) => [t.id, `Uji: ${t.name} ${t.period}`])];
@@ -223,6 +223,7 @@ export function isiHasil(data, awalan) {
   const cara = caraNilai(r);
   return [
     h('p', { class: `kesimpulan kesimpulan--${k.kode}` }, k.teks),
+    k.kode === 'belum' ? note(LANGKAH_BERIKUT) : null,
     hint(`Cara menilai: ${cara}.${r.diubah ? ` ${r.diubah} penilaian diubah sesudah hasil dibuka.` : ''} Ini hanya tentang tugas-tugas ini, bukan tentang alatnya secara umum.`),
     table(`Ketepatan pada ${r.pasangan} pasangan`, ['Hasil', 'Jumlah tugas'], [
       [`Benar, ${t.a}`, `${r.benarA} dari ${r.pasangan}`], [`Benar, ${t.b}`, `${r.benarB} dari ${r.pasangan}`],
@@ -236,6 +237,7 @@ export function isiHasil(data, awalan) {
     r.belumNilai.length ? peringatan(`Belum dinilai: ${nomor(r.belumNilai)}.`) : null,
     h('details', {}, h('summary', {}, 'Rincian hitungan'),
       h('p', {}, r.uji.p === null ? 'Uji tanda tidak bisa dihitung karena tidak ada tugas yang hasilnya berbeda.' : `Uji tanda eksak dua sisi pada ${r.uji.n} tugas yang hasilnya berbeda (${r.hanyaA.length} lawan ${r.hanyaB.length}): p = ${tulisP(r.uji.p)}. Batasnya di bawah 0,05.`),
+      r.uji.p === null ? null : h('p', {}, penjelasanP(r.uji.p)),
       h('p', {}, 'Artinya: kalau kedua alat sebenarnya sama tepat, seberapa sering selisih sebesar ini (atau lebih) muncul karena kebetulan.')),
     h('section', { class: 'block' }, h('h2', {}, 'Biaya'),
       bi.n ? [table(`Biaya pada ${bi.n} tugas yang punya angkanya di kedua alat`, ['', t.a, t.b], [

@@ -55,9 +55,9 @@ export function pratinjauCsv(teksBerkas, jenis, ada, jalankan, cara = '') {
 
 function pratinjauTempel(hasil, huruf, ada, jalankan, selesai) {
   if (!hasil.ada) { dialog('Tidak ada penanda', h('p', {}, `Tidak ditemukan penanda seperti [${huruf}1] di awal baris. Tidak ada yang dimasukkan.`), [], 'Mengerti'); return; }
-  const pilihan = { timpa: false, dobel: {} };
-  const bentrok = [...hasil.jawaban, ...hasil.dobel].filter((x) => ada.get(x.no)).map((x) => x.no);
-  const bisa = hasil.jawaban.length + hasil.dobel.length;
+  const pilihan = { timpa: false, dobel: {}, campur: {} };
+  const bentrok = [...hasil.jawaban, ...hasil.campur, ...hasil.dobel].filter((x) => ada.get(x.no)).map((x) => x.no);
+  const bisa = hasil.jawaban.length + hasil.campur.length + hasil.dobel.length;
   dialog('Pratinjau tempelan', h('div', {},
     h('p', {}, `${hasil.jawaban.length} jawaban siap dimasukkan.`),
     hasil.dobel.map((d) => h('fieldset', {}, h('legend', {}, `Penanda ${huruf}${d.no} muncul ${d.pilihan.length} kali. Pakai yang mana?`),
@@ -66,6 +66,8 @@ function pratinjauTempel(hasil, huruf, ada, jalankan, selesai) {
         input.addEventListener('change', () => { pilihan.dobel[d.no] = v; });
         return h('label', { class: 'centang' }, input, h('span', {}, label));
       }))),
+    hasil.campur.length ? [peringatan(`Jawaban ${daftarNo(hasil.campur.map((x) => x.no), huruf)} masih memuat penanda lain, mungkin dua jawaban menyatu. TIDAK dimasukkan kecuali kamu centang.`),
+      hasil.campur.map((x) => [h('p', { class: 'teks hint' }, `${huruf}${x.no}: ${x.isi.slice(0, 300)}`), centang(`campur-${x.no}`, `Masukkan ${huruf}${x.no} apa adanya`, false, (v) => { pilihan.campur[x.no] = v; })])] : null,
     hasil.takDikenal.length ? [peringatan(`Penanda tidak dikenal, tidak dimasukkan: ${daftarNo(hasil.takDikenal.map((x) => x.no), huruf)}.`), hasil.takDikenal.slice(0, 5).map((x) => h('p', { class: 'teks hint' }, `${huruf}${x.no}: ${x.isi.slice(0, 200)}`))] : null,
     hasil.hilang.length ? peringatan(`Penanda tidak ada di tempelan: ${daftarNo(hasil.hilang, huruf)}.`) : null,
     hasil.kosong.length ? peringatan(`Penandanya ada tapi jawabannya kosong: ${daftarNo(hasil.kosong, huruf)}.`) : null,
@@ -74,6 +76,7 @@ function pratinjauTempel(hasil, huruf, ada, jalankan, selesai) {
     bentrok.length ? [peringatan(`Sudah ada jawabannya: ${daftarNo(bentrok, huruf)}.`), centang('timpa', 'Timpa jawaban lama', false, (v) => { pilihan.timpa = v; })] : null),
   bisa ? [['Masukkan', () => {
     const rows = hasil.jawaban.map((x) => ({ no: x.no, answer: x.isi }));
+    for (const x of hasil.campur) if (pilihan.campur[x.no]) rows.push({ no: x.no, answer: x.isi });
     for (const d of hasil.dobel) { const i = pilihan.dobel[d.no]; if (i) rows.push({ no: d.no, answer: d.pilihan[Number(i)] }); }
     if (!rows.length) throw new Error('Belum ada yang dipilih untuk dimasukkan.');
     return dalamDialog(async () => { hooks.kabar(await jalankan(rows, pilihan.timpa)); selesai(); }).then(keAtas);

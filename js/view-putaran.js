@@ -46,30 +46,36 @@ function formJawaban(a) {
   });
 }
 
+// kalimat dan topik aturan ikut menentukan kata mana yang dikenal
+const saranUntuk = (s, a) => periksaJawaban(a.facts, a.answer, { teks: a.rtext, topik: s.rule.get(a.rid)?.topic || '' });
 function kotakSaran(a, saran) {
   if (!a.answer) return null;
   if (!a.rid && !a.rtext) return h('p', { class: 'hint' }, 'Belum ada aturan rujukan, jadi tidak ada saran.');
   if (!saran) return h('p', { class: 'hint' }, 'Aturan ini tidak punya fakta yang bisa dicek. Baca sendiri.');
   return h('div', { class: `saran-kotak saran--${saran.hasil}` },
     h('p', {}, h('span', { class: 'label' }, 'Saran (bukan penilaian): '), saran.pesan),
+    h('p', { class: 'hint' }, 'Saran dari angka dan kata, bukan dari makna.'),
     saran.rinci.map((x) => (x.kutip ? h('p', { class: 'kutip' }, saran.rinci.length > 1 ? `${x.fakta}: ${x.pesan}. Dibaca: "${x.kutip}"` : `Dibaca: "${x.kutip}"`) : saran.rinci.length > 1 ? h('p', { class: 'kutip' }, `${x.fakta}: ${x.pesan}`) : null)),
     saran.usul && !a.verdict ? actions(button(`Terima saran: ${NILAI[saran.usul].toLowerCase()}`, () => aksi(() => app.repo.nilaiJawaban(a.id, a.v, saran.usul, sidikAturan(a))), 'btn--small', { id: `ts-${a.id}` })) : null);
 }
 
 function kartu(s, a) {
-  const saran = periksaJawaban(a.facts, a.answer);
+  const saran = saranUntuk(s, a);
   const tombol = (v, label) => {
     const aktif = a.verdict === v;
     return button(label, () => aksi(() => app.repo.nilaiJawaban(a.id, a.v, v, sidikAturan(a))), `btn--nilai ${aktif ? 'aktif' : ''}`, { id: `n-${v || 'belum'}-${a.id}`, 'aria-pressed': String(aktif), disabled: (v === 'benar' || v === 'salah') && !a.answer });
   };
   let koreksi = null;
   if (a.verdict === 'salah') {
-    const d = draf(`koreksi:${a.id}`, () => ({ t: a.note, v: a.v }));
-    if (d.t === a.note) d.v = a.v;
+    // draf diingat bersama catatan asalnya: mengubah penilaian tidak menguncinya, catatan dari tab lain tidak tertimpa
+    const d = draf(`koreksi:${a.id}`, () => ({ t: a.note, asal: a.note }));
+    if (d.t === d.asal) { d.t = a.note; d.asal = a.note; } else if (d.t === a.note) d.asal = a.note;
+    const basi = d.asal !== a.note;
     koreksi = h('div', { class: 'koreksi' },
       h('p', {}, h('span', { class: 'label' }, 'Aturan yang benar: '), a.rtext ? `${a.rcode}: ${a.rtext}` : 'belum ada aturannya'),
       field(`Catatan koreksi P${a.no} (boleh kosong)`, teks(`kr-${a.id}`, d, 't', { rows: '2' })),
-      actions(button('Simpan catatan', () => aksi(async () => { await app.repo.catatKoreksi(a.id, d.v, d.t); buangDraf(`koreksi:${a.id}`); }, 'Catatan disimpan.'), 'btn--small', { id: `ks-${a.id}` })));
+      basi ? [peringatan(`Catatan ini sudah diubah di tab lain menjadi: "${a.note}". Isianmu belum disimpan.`), actions(button('Buang isianku', () => { buangDraf(`koreksi:${a.id}`); hooks.render(); }, 'btn--small', { id: `kb-${a.id}` }))] : null,
+      actions(button('Simpan catatan', () => aksi(async () => { await app.repo.catatKoreksi(a.id, d.asal, d.t); buangDraf(`koreksi:${a.id}`); }, 'Catatan disimpan.'), 'btn--small', { id: `ks-${a.id}` })));
   }
   return h('article', { class: `soal ${kelasNilai[a.verdict] || ''}`, 'aria-label': `Pertanyaan P${a.no}` },
     h('header', {}, h('h3', {}, h('span', { class: 'kode' }, `P${a.no}`), ` ${a.qtext}`)),
@@ -85,11 +91,11 @@ function kartu(s, a) {
 }
 
 const SARING = [['semua', 'Semua'], ['belum', 'Belum dinilai'], ['salah', 'Dinilai salah'], ['tak', 'Tidak menjawab'], ['baca', 'Saran: beda atau baca sendiri'], ['kosong', 'Belum ada jawaban']];
-function saringan(a, s) {
+function saringan(s0, a, s) {
   if (s === 'belum') return !a.verdict;
   if (s === 'salah' || s === 'tak') return a.verdict === s;
   if (s === 'kosong') return !a.answer;
-  if (s === 'baca') { const x = periksaJawaban(a.facts, a.answer); return !!x && ['beda', 'banyak', 'baca'].includes(x.hasil); }
+  if (s === 'baca') { const x = saranUntuk(s0, a); return !!x && ['beda', 'banyak', 'baca'].includes(x.hasil); }
   return true;
 }
 
@@ -99,14 +105,14 @@ export function viewPutaran(s, [id]) {
   const list = jawabanPutaran(s, id);
   const x = ringkasPutaran(list);
   const d = draf(`putaran:${id}`, () => ({ saring: 'semua' }));
-  const tersaring = list.filter((a) => saringan(a, d.saring));
+  const tersaring = list.filter((a) => saringan(s, a, d.saring));
   const baru = [...s.q.values()].filter((q) => !s.ans.has(`${id}|${q.id}`)).length;
   const salah = list.filter((a) => a.verdict === 'salah');
   return [
     judul(r.name, link('Ke Jawaban Toko', '#/toko', 'btn--small')),
     hint(`Putaran uji ${tulisHari(r.day)}.`),
     h('div', { class: 'ringkas' },
-      h('div', { class: 'angka-besar' }, h('span', { class: 'label' }, 'Benar / sudah dinilai'), h('strong', {}, `${x.benar} / ${x.dinilai}`), x.persen === null ? null : h('span', { class: 'hint' }, `${x.persen}% dari yang dinilai`)),
+      h('div', { class: 'angka-besar' }, h('span', { class: 'label' }, 'Benar / sudah dinilai'), h('strong', {}, `${x.benar} / ${x.dinilai}`), x.persen === null ? null : h('span', { class: 'hint' }, `${x.persen} dari yang dinilai`)),
       h('div', { class: 'angka-besar' }, h('span', { class: 'label' }, 'Belum dinilai'), h('strong', {}, String(x.belum)), h('span', { class: 'hint' }, `dari ${x.jumlah} pertanyaan`))),
     hint(`Salah ${x.salah}, tidak menjawab ${x.tak}, belum ada jawaban ${x.kosong}.`),
     actions(link('Isi jawaban', `#/toko/isi/${id}`, 'btn--primary', { id: 'ke-isi' }),
