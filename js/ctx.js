@@ -96,7 +96,8 @@ export function formulir({ judul, kunci, rec, awal, bangun, simpan, label = 'Sim
   const baru = () => { const nilai = awal(); return { ...nilai, id: rec?.id || idBaru(), v: rec ? rec.v : null, asli: JSON.stringify(nilai) }; };
   let d = draf(nama, baru);
   const tersentuh = () => { const { id, v, asli, ...nilai } = d; return JSON.stringify(nilai) !== asli; };
-  if (rec && d.v !== rec.v && !tersentuh()) { buangDraf(nama); d = draf(nama, baru); }
+  // isian yang belum disentuh selalu mengambil data dan tanggal terbaru
+  if (!tersentuh()) { buangDraf(nama); d = draf(nama, baru); }
   const basi = rec && d.v !== rec.v;
   const wadah = h('div', {});
   const gambar = () => {

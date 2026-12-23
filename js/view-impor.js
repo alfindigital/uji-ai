@@ -10,6 +10,8 @@ const daftarNo = (list, huruf) => list.slice(0, 40).map((n) => `${huruf}${n}`).j
 const galatBaris = (galat) => (galat.length ? h('div', {}, peringatan(`${galat.length} baris bermasalah dan TIDAK ikut:`),
   h('ul', {}, galat.slice(0, 50).map((g) => h('li', {}, `Baris ${g.no}: ${g.pesan}`))), galat.length > 50 ? hint(`dan ${galat.length - 50} lagi.`) : null) : null);
 export { galatBaris };
+// hasil impor diberitahukan di atas halaman: bawa pengguna ke sana
+const keAtas = () => { window.scrollTo(0, 0); return true; };
 
 export async function bacaBerkas(input, maks = MAKS_BERKAS_CSV) {
   const f = input.files?.[0];
@@ -48,7 +50,7 @@ export function pratinjauCsv(teksBerkas, jenis, ada, jalankan, cara = '') {
     bentrok.length ? [peringatan(`Sudah ada isinya: ${daftarNo(bentrok, huruf)}.`), centang('timpa', 'Timpa isian lama dengan isi berkas', false, (v) => { pilihan.timpa = v; }),
       hint('Kalau tidak dicentang, isian lama tetap; hanya kolom yang masih kosong yang diisi. Penilaian jawaban yang diganti dihapus.')] : null,
     r.rows.length ? h('ul', {}, r.rows.slice(0, 5).map((x) => h('li', {}, `${huruf}${x.no}: ${x.answer.slice(0, 80) || '(tanpa jawaban)'}`)), r.rows.length > 5 ? h('li', {}, `dan ${r.rows.length - 5} lagi`) : null) : null),
-  r.rows.length ? [[r.galat.length ? 'Impor yang sah' : 'Impor', () => dalamDialog(async () => hooks.kabar(await jalankan(r.rows, pilihan.timpa)))]] : []);
+  r.rows.length ? [[r.galat.length ? 'Impor yang sah' : 'Impor', () => dalamDialog(async () => hooks.kabar(await jalankan(r.rows, pilihan.timpa))).then(keAtas)]] : []);
 }
 
 function pratinjauTempel(hasil, huruf, ada, jalankan, selesai) {
@@ -74,7 +76,7 @@ function pratinjauTempel(hasil, huruf, ada, jalankan, selesai) {
     const rows = hasil.jawaban.map((x) => ({ no: x.no, answer: x.isi }));
     for (const d of hasil.dobel) { const i = pilihan.dobel[d.no]; if (i) rows.push({ no: d.no, answer: d.pilihan[Number(i)] }); }
     if (!rows.length) throw new Error('Belum ada yang dipilih untuk dimasukkan.');
-    return dalamDialog(async () => { hooks.kabar(await jalankan(rows, pilihan.timpa)); selesai(); });
+    return dalamDialog(async () => { hooks.kabar(await jalankan(rows, pilihan.timpa)); selesai(); }).then(keAtas);
   }]] : []);
 }
 

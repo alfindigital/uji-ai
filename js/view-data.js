@@ -36,6 +36,13 @@ async function pilihBerkas(input) {
   [['Ganti data saya', () => dalamDialog(async () => { await app.repo.pulihkan(p); buangSemuaIsian(); }, 'Cadangan dipulihkan.'), 'btn--danger']]);
 }
 
+function pemakaian(s) {
+  const terbanyak = (store, kolom) => { const n = new Map(); for (const x of s[store].values()) n.set(x[kolom], (n.get(x[kolom]) || 0) + 1); return Math.max(0, ...n.values()); };
+  return [['Pekerjaan', s.job.size, BATAS.job], ['Sumber biaya', s.src.size, BATAS.src], ['Karya', s.work.size, BATAS.work], ['Catatan biaya', s.cost.size + s.flow.size, BATAS.biaya],
+    ['Aturan', s.rule.size, BATAS.rule], ['Pertanyaan uji', s.q.size, BATAS.soal], ['Pertanyaan di putaran terbesar', terbanyak('ans', 'round'), BATAS.soal], ['Putaran', s.round.size, BATAS.round],
+    ['Pertanyaan pelanggan', s.cust.size, BATAS.cust], ['Uji banding', s.test.size, BATAS.test], ['Tugas di uji terbesar', terbanyak('task', 'test'), BATAS.task], ['Hasil beku', s.beku.size, BATAS.beku]];
+}
+
 export function viewData(s) {
   const t = { tema: tema.get() };
   const berkas = h('input', { type: 'file', id: 'berkas', accept: '.json,application/json' });
@@ -55,7 +62,7 @@ export function viewData(s) {
     section('Pemakaian ruang',
       h('p', {}, `Teks panjang: ${angka(huruf)} dari ${angka(BATAS.huruf)} huruf.`),
       huruf >= BATAS.huruf * 0.8 ? peringatan('Hampir penuh. Unduh cadangan, lalu hapus putaran, uji, atau hasil beku lama.') : null,
-      hint(`Batas lain: ${BATAS.job} pekerjaan, ${angka(BATAS.biaya)} catatan biaya, ${BATAS.soal} pertanyaan per putaran, ${BATAS.round} putaran, ${BATAS.task} tugas per uji, ${angka(BATAS.cust)} pertanyaan pelanggan, ${BATAS.test} uji, ${BATAS.beku} hasil beku.`)),
+      h('ul', {}, pemakaian(s).map(([label, n, max]) => h('li', { class: n >= max * 0.9 ? 'problem' : null }, `${label}: ${angka(n)} dari ${angka(max)}${n >= max * 0.9 ? ' (hampir penuh)' : ''}`)))),
     section('Tampilan', field('Tema', pilih('tema', t, 'tema', [['', 'Ikut perangkat'], ['terang', 'Terang'], ['gelap', 'Gelap']], (v) => tema.set(v)))),
     section('Data contoh',
       app.contoh ? actions(button('Keluar dari contoh', () => aksi(async () => { await tutupContoh(); location.hash = '#/'; }), '', { id: 'keluar-contoh2' }))

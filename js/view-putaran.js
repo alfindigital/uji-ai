@@ -68,7 +68,7 @@ function kartu(s, a) {
     if (d.t === a.note) d.v = a.v;
     koreksi = h('div', { class: 'koreksi' },
       h('p', {}, h('span', { class: 'label' }, 'Aturan yang benar: '), a.rtext ? `${a.rcode}: ${a.rtext}` : 'belum ada aturannya'),
-      field(`Catatan koreksi P${a.no} (boleh kosong)`, teks(`kr-${a.id}`, d, 't', { rows: '2', maxlength: String(M.koreksi) })),
+      field(`Catatan koreksi P${a.no} (boleh kosong)`, teks(`kr-${a.id}`, d, 't', { rows: '2' })),
       actions(button('Simpan catatan', () => aksi(async () => { await app.repo.catatKoreksi(a.id, d.v, d.t); buangDraf(`koreksi:${a.id}`); }, 'Catatan disimpan.'), 'btn--small', { id: `ks-${a.id}` })));
   }
   return h('article', { class: `soal ${kelasNilai[a.verdict] || ''}`, 'aria-label': `Pertanyaan P${a.no}` },
@@ -120,7 +120,7 @@ export function viewPutaran(s, [id]) {
     section('Nilai jawaban',
       field('Yang ditampilkan', pilih('saring', d, 'saring', SARING, hooks.render)),
       tersaring.length ? halaman(tersaring, tampilan, `${id}:${d.saring}`, 10, (isi) => isi.map((a) => kartu(s, a)), hooks.render) : h('p', {}, 'Tidak ada yang cocok dengan saringan ini.')),
-    actions(button('Ubah nama atau tanggal', () => formulir({ judul: 'Ubah putaran', kunci: `round:${id}`, rec: r, awal: () => ({ name: r.name, day: r.day }), bangun: (f) => [field('Nama putaran', teks('pt-nama', f, 'name', { maxlength: String(M.nama) })), field('Tanggal', tanggalIsian('pt-hari', f, 'day'))], simpan: (f) => app.repo.ubahPutaran(f) }), '', { id: 'ubah-putaran' }),
+    actions(button('Ubah nama atau tanggal', () => formulir({ judul: 'Ubah putaran', kunci: `round:${id}`, rec: r, awal: () => ({ name: r.name, day: r.day }), bangun: (f) => [field('Nama putaran', teks('pt-nama', f, 'name')), field('Tanggal', tanggalIsian('pt-hari', f, 'day'))], simpan: (f) => app.repo.ubahPutaran(f) }), '', { id: 'ubah-putaran' }),
       button('Hapus putaran', () => tanyaHapus('Hapus putaran?', `${r.name} beserta semua jawaban dan penilaiannya.`, async () => { await app.repo.hapusPutaran(id, r.v); pergi('#/toko'); }), 'btn--danger', { id: 'hapus-putaran' })),
   ];
 }

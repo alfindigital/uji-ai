@@ -11,7 +11,7 @@ import { pilihCsv, contohCsv, galatBaris } from './view-impor.js';
 import { tulisHari } from './tanggal.js';
 import { namaBerkas } from './teks.js';
 import { angka } from './uang.js';
-import { BATAS, M } from './skema.js';
+import { BATAS } from './skema.js';
 
 const tampilan = {};
 const soalUrut = (s) => [...s.q.values()].sort((a, b) => a.no - b.no);
@@ -26,7 +26,7 @@ function formPutaran(s) {
     awal: () => ({ name: `Putaran ${s.round.size + 1}`, day: app.repo.hariIni() }),
     bangun: (d) => [
       hint(`Satu putaran = jawaban chatbot pada satu waktu untuk ${s.q.size} pertanyaan di daftar.`),
-      field('Nama putaran', teks('pt-nama', d, 'name', { maxlength: String(M.nama) })),
+      field('Nama putaran', teks('pt-nama', d, 'name')),
       field('Tanggal', tanggalIsian('pt-hari', d, 'day')),
     ],
     simpan: async (d) => { await app.repo.buatPutaran(d); location.hash = `#/toko/isi/${d.id}`; },
@@ -77,9 +77,9 @@ function formAturan(rec) {
       area.addEventListener('input', lihat);
       lihat();
       return [
-        field('Kode singkat (misalnya R1)', teks('at-kode', d, 'code', { maxlength: String(M.kode) })),
-        field('Topik (boleh kosong)', teks('at-topik', d, 'topic', { maxlength: String(M.topik) })),
-        field('Kalimat aturan', teks('at-teks', d, 'text', { rows: '3', maxlength: String(M.aturan) })),
+        field('Kode singkat (misalnya R1)', teks('at-kode', d, 'code')),
+        field('Topik (boleh kosong)', teks('at-topik', d, 'topic')),
+        field('Kalimat aturan', teks('at-teks', d, 'text', { rows: '3' })),
         field('Fakta yang bisa dicek, satu per baris (boleh kosong)', area, 'Contoh: 7 hari | Rp25.000 | 10% | jam 09.00-17.00 | wajib: nota | dilarang: gratis'),
         terbaca,
         rec ? hint('Jawaban yang sudah dinilai tetap memakai aturan lama.') : null,
@@ -109,7 +109,7 @@ function formTanya(s, rec) {
     judul: rec ? `Ubah pertanyaan P${rec.no}` : 'Pertanyaan baru', kunci: `q:${rec?.id || 'baru'}`, rec,
     awal: () => ({ no: rec ? String(rec.no) : '', text: rec?.text || '', rule: rec?.rule || '' }),
     bangun: (d) => [
-      field('Pertanyaan', teks('ty-teks', d, 'text', { rows: '3', maxlength: String(M.soal) })),
+      field('Pertanyaan', teks('ty-teks', d, 'text', { rows: '3' })),
       field('Aturan rujukan', pilih('ty-aturan', d, 'rule', opsiAturan(s))),
       field('Nomor (kosong = nomor berikutnya)', teks('ty-no', d, 'no', { inputmode: 'numeric' })),
     ],
@@ -157,7 +157,7 @@ function pratinjauPelanggan(teksMasuk, selesai) {
     const x = await app.repo.imporPelanggan(r.rows, { samar: o.samar });
     selesai();
     hooks.kabar(`${x.masuk} pertanyaan masuk. Disamarkan: ${x.telepon} nomor, ${x.email} email.`);
-  })]] : []);
+  }).then(() => { window.scrollTo(0, 0); return true; })]] : []);
 }
 
 export function viewPelanggan(s) {
@@ -198,7 +198,7 @@ export function viewPelanggan(s) {
       section('Kelompokkan',
         saran.length && r.belum ? h('div', {}, hint('Kata yang sering muncul. Menekan tombolnya hanya mencentang, belum mengelompokkan.'),
           h('div', { class: 'saran' }, saran.map((x) => button(`${x.kata} (${x.ids.length})`, () => { for (const id of x.ids) pilihan.add(id); d.tampil = 'belum'; hooks.render(); }, 'btn--small', { id: `kata-${x.kata}` })))) : null,
-        field('Nama topik', teks('pl-topik', d, 'topik', { maxlength: String(M.topik), list: 'topik-ada' })),
+        field('Nama topik', teks('pl-topik', d, 'topik', { list: 'topik-ada' })),
         h('datalist', { id: 'topik-ada' }, r.topik.map((t) => h('option', { value: t.topic }))),
         hitungPilih,
         actions(button('Beri topik ini', () => { if (!d.topik.trim()) dialog('Belum bisa', h('p', {}, 'Isi nama topik dulu.'), [], 'Mengerti'); else beriTopik(d.topik); }, 'btn--primary', { id: 'pl-beri' }),
