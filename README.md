@@ -26,7 +26,7 @@ Lalu buka `http://localhost:8181`. Port lain: isi variabel `PORT`. Tidak ada `np
 - Unduh cadangan secara berkala di menu Data. Berkas cadangan **tidak dikunci kata sandi**: siapa pun yang memegangnya bisa membaca isinya.
 - Memulihkan cadangan mengganti seluruh data. Kalau gagal di tengah, data lama tetap utuh.
 - Catatan cadangan yang rusak dipisah dan disebut; yang lain tetap dipulihkan. Berkas yang terpotong ditolak seluruhnya.
-- Nomor telepon dan email pertanyaan pelanggan disamarkan saat diimpor (bisa dimatikan). Nama orang, alamat, dan nomor pesanan **tidak** dikenali. Hapus sendiri sebelum mengimpor.
+- Nomor telepon dan email pertanyaan pelanggan disamarkan saat diimpor (bisa dimatikan). Nama orang, alamat, dan nomor pesanan **tidak** dikenali. Hapus sendiri sebelum mengimpor. Angka berawalan 628 selalu disamarkan, termasuk bila itu sebenarnya nomor pesanan, kecuali tepat sesudah kata "resi" atau "awb".
 
 ## Batas
 
