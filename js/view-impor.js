@@ -1,6 +1,6 @@
 // Impor CSV dan tempel berpenanda: pratinjau dulu, baru masuk. Dipakai Jawaban Toko dan Banding.
 import { h, button, hint, note, peringatan, actions, field, centang, dialog, dialogSalin, unduh, teks } from './ui.js';
-import { app, hooks, dalamDialog, draf, jelaskan } from './ctx.js';
+import { hooks, dalamDialog, draf, jelaskan } from './ctx.js';
 import { bacaHuruf } from './teks.js';
 import { rencanaImpor, MAKS_BERKAS_CSV } from './impor.js';
 import { uraiTempel, teksSalin, catatanSalin } from './penanda.js';

@@ -1,6 +1,6 @@
 // Menu Jawaban Toko: ringkasan, aturan toko, daftar pertanyaan, dan pertanyaan pelanggan.
-import { h, button, link, hint, note, peringatan, actions, judul, section, field, teks, pilih, centang, halaman, panjang, table, unduh, dialog, tanggalIsian } from './ui.js';
-import { app, aksi, draf, formulir, tanyaHapus, hooks, idBaru, pergi, dalamDialog } from './ctx.js';
+import { h, button, link, hint, peringatan, actions, judul, section, field, teks, pilih, centang, halaman, unduh, dialog, tanggalIsian } from './ui.js';
+import { app, aksi, draf, formulir, tanyaHapus, hooks, pergi, dalamDialog } from './ctx.js';
 import { putaranUrut, jawabanPutaran } from './repo.js';
 import { ringkasPutaran, ringkasTopik, saranKata } from './hitung.js';
 import { bacaFakta, tulisFakta } from './fakta.js';

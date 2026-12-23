@@ -1,9 +1,9 @@
 // Satu putaran uji: isi jawaban, nilai, daftar koreksi, cetak, dan banding dua putaran.
-import { h, button, link, hint, note, peringatan, actions, judul, section, field, teks, pilih, halaman, panjang, unduh, dialog, dialogSalin, tanggalIsian } from './ui.js';
+import { h, button, link, hint, peringatan, actions, judul, section, field, teks, pilih, halaman, panjang, unduh, dialogSalin, tanggalIsian } from './ui.js';
 import { app, aksi, draf, buangDraf, formulir, tanyaHapus, hooks, pergi } from './ctx.js';
-import { jawabanPutaran, BASI } from './repo.js';
+import { jawabanPutaran } from './repo.js';
 import { ringkasPutaran, sidikAturan, bandingPutaran, NILAI } from './hitung.js';
-import { periksaJawaban, tulisFakta } from './fakta.js';
+import { periksaJawaban } from './fakta.js';
 import { csvPutaran, csvKoreksi, csvBandingPutaran, ARAH } from './ekspor.js';
 import { bagianTempel, pilihCsv, pratinjauCsv, contohCsv } from './view-impor.js';
 import { cetakPutaran, teksKoreksi } from './cetak.js';

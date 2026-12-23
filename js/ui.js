@@ -1,5 +1,4 @@
 // Pembantu DOM. Semua teks masuk lewat textContent atau text node, tidak pernah lewat HTML.
-import { Ditolak } from './galat.js';
 const isi = (c) => c.flat(9).filter((x) => x !== null && x !== undefined && x !== false && x !== '');
 export function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -62,9 +61,11 @@ export function tandaSibuk(on) {
   if (el) el.hidden = !on;
 }
 // Dialog. tombol: [label, aksi, kelas]. Aksi boleh async; galat tampil di dalam dialog yang tetap terbuka.
+let dialogKe = 0;
 export function dialog(title, content, tombol = [], batal = 'Batal', saatBatal = null) {
   const dlg = document.getElementById('dlg');
   if (dlg.open) dlg.close();
+  const ini = (dialogKe += 1);
   const asal = document.activeElement?.id;
   const pesan = h('p', { class: 'problem', role: 'alert', hidden: true });
   let sibuk = false;
@@ -78,7 +79,8 @@ export function dialog(title, content, tombol = [], batal = 'Batal', saatBatal =
       kerja.hidden = false;
       try {
         if (!fn.langsung) await gambarDulu();
-        if (await fn() !== false) dlg.close();
+        // aksi yang membuka dialog lain (misalnya pesan gagal) tidak boleh menutup dialog baru itu
+        if (await fn() !== false && ini === dialogKe) dlg.close();
       } catch (err) {
         pesan.textContent = err.message;
         pesan.hidden = false;

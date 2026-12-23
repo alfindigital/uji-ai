@@ -1,6 +1,6 @@
 // Menu Banding: uji dua alat, isi hasil, penilaian buta, hasil, beku, dan antarperiode.
 import { h, button, link, hint, note, peringatan, actions, judul, section, field, teks, pilih, halaman, panjang, table, unduh, dialog, tanggalIsian } from './ui.js';
-import { app, aksi, draf, formulir, tanyaHapus, hooks, pergi } from './ctx.js';
+import { app, aksi, draf, formulir, tanyaHapus, hooks, pergi, dalamDialog } from './ctx.js';
 import { tugasUji, hasilUji } from './repo.js';
 import { hitungBanding, kesimpulan, caraNilai, tulisP, tulisDurasi, sebutNama, bandingPeriode } from './hitung.js';
 import { rupiah, tulisIsian } from './uang.js';
@@ -101,7 +101,7 @@ export function viewUji(s, [id]) {
         field('Jawaban harapan untuk tugas itu (boleh kosong)', teks('tg-harapan', d, 'harap', { rows: '2' })),
         actions(button('Tambahkan satu', () => aksi(async () => { await app.repo.tambahTugas(id, [{ text: d.satu, expect: d.harap }]); d.satu = ''; d.harap = ''; }, 'Tugas ditambahkan.'), '', { id: 'tg-tambah1' })),
         soalToko.length ? actions(button(`Salin ${soalToko.length} pertanyaan uji toko jadi tugas`, () => dialog('Salin pertanyaan uji toko?', h('p', {}, `${soalToko.length} pertanyaan ditambahkan sebagai tugas. Kalimat aturannya jadi jawaban harapan.`),
-          [['Salin', () => aksi(() => app.repo.tambahTugas(id, soalToko.map((q) => ({ text: q.text, expect: s.rule.get(q.rule)?.text || '' }))), 'Tugas ditambahkan.').then(() => true)]]), '', { id: 'tg-toko' })) : null),
+          [['Salin', () => dalamDialog(() => app.repo.tambahTugas(id, soalToko.map((q) => ({ text: q.text, expect: s.rule.get(q.rule)?.text || '' }))), 'Tugas ditambahkan.')]]), '', { id: 'tg-toko' })) : null),
       tasks.length >= BATAS.task * 0.9 ? peringatan(`Sudah ${tasks.length} tugas dari batas ${BATAS.task}.`) : null,
       tasks.length ? halaman(tasks, tampilan, `tg:${id}`, 25, (isi) => h('ul', { class: 'daftar' }, isi.map((x) => h('li', {},
         h('span', { class: 'utama' }, h('span', { class: 'kode' }, `T${x.no}`)), h('div', { class: 'penuh' }, panjang(x.text, `t-${x.id}`), x.expect ? h('p', { class: 'hint teks' }, `Harapan: ${x.expect.slice(0, 200)}`) : null),
