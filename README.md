@@ -57,9 +57,9 @@ Aplikasi memberi peringatan mulai 90 persen. Teks yang terlalu panjang ditolak d
 
 - Fakta aturan diketik satu per baris (misalnya `7 hari`, `Rp25.000`, `jam 09.00-17.00`, `wajib: garansi`, `larang: gratis`).
 - Aplikasi tidak menyarankan benar atau salah. Percobaan memakai daftar kata dibuang karena sering keliru pada kalimat yang angkanya sama tetapi maksudnya lain ("min 7 hari", diskon member dan non member tertukar).
-- Yang ditunjukkan per fakta: sebutan yang tertulis di jawaban (disorot), dan apakah angkanya sama dengan aturan. Angka yang sama belum berarti jawabannya betul.
+- Yang ditunjukkan per fakta: sebutan yang tertulis di jawaban (disorot), dan apakah nilainya sama dengan aturan. Angka tanpa Rp ("25.000", "25rb") ditandai "tanpa tulisan rupiah" dan tidak disebut sama, karena bisa berarti poin atau mAh. Yang tidak dikenali ditulis "tidak terbaca", bukan "tidak ada". Angka yang sama belum berarti jawabannya betul.
 - Kalau bacaannya ragu (rentang seperti "3 s.d. 7 hari", majemuk seperti "25 ribu 500", "setengah", "H+7"), yang tampil potongan teks aslinya dan tidak pernah disebut sama. Minggu dihitung 7 hari, "7x24 jam" 7 hari; jam biasa, hari kerja, dan bulan tidak disamakan dengan hari.
-- Saringan "Angka berbeda atau tidak ditemukan" hanya membantu urutan membaca.
+- Saringan "Angka berbeda atau tidak terbaca" hanya membantu urutan membaca.
 - Banding dua alat hanya memakai rupiah untuk biaya.
 - Tempel jawaban banding memakai penanda `[T1]`, jawaban toko memakai `[P1]`. Penanda hanya dibaca di awal baris.
 - Nomor pertanyaan tidak bisa diganti sesudah masuk putaran, dan tidak dipakai ulang.

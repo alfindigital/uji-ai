@@ -94,7 +94,7 @@ function kartu(a) {
     koreksi);
 }
 
-const SARING = [['semua', 'Semua'], ['belum', 'Belum dinilai'], ['salah', 'Dinilai salah'], ['tak', 'Tidak menjawab'], ['dulu', 'Angka berbeda atau tidak ditemukan'], ['kosong', 'Belum ada jawaban']];
+const SARING = [['semua', 'Semua'], ['belum', 'Belum dinilai'], ['salah', 'Dinilai salah'], ['tak', 'Tidak menjawab'], ['dulu', 'Angka berbeda atau tidak terbaca'], ['kosong', 'Belum ada jawaban']];
 function saringan(a, s) {
   if (s === 'belum') return !a.verdict;
   if (s === 'salah' || s === 'tak') return a.verdict === s;
@@ -129,7 +129,7 @@ export function viewPutaran(s, [id]) {
         button('CSV semua jawaban', () => unduh(namaBerkas('jawaban', app.repo.hariIni(), 'csv'), csvPutaran(s, id), 'text/csv'), '', { id: 'csv-jawaban' }))),
     section('Nilai jawaban',
       field('Yang ditampilkan', pilih('saring', d, 'saring', SARING, hooks.render)),
-      d.saring === 'dulu' ? hint('Hanya membantu urutan membaca. Jawaban lain tetap harus dibaca. Termasuk di sini: kata wajib yang tidak tertulis dan kata dilarang yang tertulis.') : null,
+      d.saring === 'dulu' ? hint('Hanya membantu urutan membaca. Jawaban lain tetap harus dibaca. Termasuk di sini: angka tanpa tulisan rupiah, kata wajib yang tidak ketemu, dan kata dilarang yang tertulis.') : null,
       tersaring.length ? halaman(tersaring, tampilan, `${id}:${d.saring}`, 10, (isi) => isi.map(kartu), hooks.render) : h('p', {}, 'Tidak ada yang cocok dengan saringan ini.')),
     actions(button('Ubah nama atau tanggal', () => formulir({ judul: 'Ubah putaran', kunci: `round:${id}`, rec: r, awal: () => ({ name: r.name, day: r.day }), bangun: (f) => [field('Nama putaran', teks('pt-nama', f, 'name')), field('Tanggal', tanggalIsian('pt-hari', f, 'day'))], simpan: (f) => app.repo.ubahPutaran(f) }), '', { id: 'ubah-putaran' }),
       button('Hapus putaran', () => tanyaHapus('Hapus putaran?', `${r.name} beserta semua jawaban dan penilaiannya.`, async () => { await app.repo.hapusPutaran(id, r.v); pergi('#/toko'); }), 'btn--danger', { id: 'hapus-putaran' })),

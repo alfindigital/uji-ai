@@ -354,6 +354,6 @@ test('lama dalam jam: angka ditunjukkan apa adanya, titik yang menempel ke kata 
   const { bacaFakta, cariSebutan } = await import('../js/fakta.js');
   const facts = [bacaFakta('2 jam')];
   assert.equal(cariSebutan(facts, 'Dibalas dalam 3 jam.')[0].keterangan, 'Di jawaban tertulis: 3 jam.');
-  assert.match(cariSebutan(facts, 'Dibalas dalam 2 jam.')[0].keterangan, /angka yang sama/);
+  assert.match(cariSebutan(facts, 'Dibalas dalam 2 jam.')[0].keterangan, /nilainya sama/);
   assert.equal(cariSebutan([bacaFakta('5 hari')], 'Ready.3-5 hari')[0].keterangan, 'Di jawaban tertulis: 3-5 hari.');
 });
