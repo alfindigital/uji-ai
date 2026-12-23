@@ -13,7 +13,7 @@ export const catatanSalin = 'Menjawab banyak pertanyaan dalam satu obrolan bisa 
 
 // huruf: 'P' atau 'T'. soal: [{ no, text }] yang dikenal.
 export function uraiTempel(teks, huruf, soal) {
-  const pola = new RegExp(`^[ \\t]*(\\*\\*|__|#{1,6}[ \\t]*)?\\[[ \\t]*${huruf}[ \\t]*(\\d{1,5})[ \\t]*\\](\\*\\*|__)?[ \\t]*(?::(?![=/])[ \\t]*)?(\\*\\*|__)?`, 'i');
+  const pola = new RegExp(`^[ \\t]*(\\*\\*|__|#{1,6}[ \\t]*)?\\[[ \\t]*${huruf}[ \\t]*(\\d{1,5})[ \\t]*\\](\\*\\*|__)?[ \\t]*(?::(?![=/()])[ \\t]*)?(\\*\\*|__)?`, 'i');
   const bagian = [];
   const luar = [];
   let kini = null;

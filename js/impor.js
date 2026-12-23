@@ -80,17 +80,23 @@ export function rencanaImpor(teks, jenis, nomorAda, cara = '') {
 }
 
 // Satu kolom "pertanyaan" (CSV), atau satu pertanyaan per baris.
+// Berjudul "pertanyaan" = CSV. Tanpa judul itu, tiap baris adalah satu pertanyaan apa adanya:
+// koma dan tanda kutip di dalamnya bukan bagian format.
+const JUDUL_LAIN = new Set(['no', 'nomor', 'id', 'nama', 'name', 'pesan', 'message', 'chat', 'tanggal', 'date', 'waktu', 'jam', 'telepon', 'phone', 'wa', 'email', 'pelanggan', 'customer', 'jawaban']);
 export function rencanaPelanggan(teks) {
-  const t = tabel(teks, BATAS.cust + 1);
-  if (t.fatal) return t;
-  const judul = t.rows[0].sel.map((x) => kunci(x));
-  const i = judul.indexOf('pertanyaan');
+  const baris = String(teks).replace(/^\uFEFF/, '').split(/\r\n?|\n/);
+  const awal = uraiCsv(baris.find((x) => x.trim()) ?? '', 1);
+  const judul = (awal.rows[0]?.sel ?? []).map((x) => kunci(x));
   let list;
-  if (i >= 0) list = t.rows.slice(1).map(({ no, sel }) => ({ no, text: rapikan(lepasJaga(sel[i] ?? '')) }));
-  else {
-    // tanpa baris judul: seluruh baris adalah satu pertanyaan, koma di dalamnya bukan pemisah
-    list = String(teks).replace(/^\uFEFF/, '').split(/\r\n?|\n/).map((x, k) => ({ no: k + 1, text: rapikan(x) }));
-    if (judul.length > 1) return { fatal: 'Berkas punya beberapa kolom. Beri judul "pertanyaan" pada kolom pertanyaannya.' };
+  if (judul.includes('pertanyaan')) {
+    const t = tabel(teks, BATAS.cust + 1);
+    if (t.fatal) return t;
+    const i = t.rows[0].sel.map((x) => kunci(x)).indexOf('pertanyaan');
+    list = t.rows.slice(1).map(({ no, sel }) => ({ no, text: rapikan(lepasJaga(sel[i] ?? '')) }));
+  } else {
+    if (judul.length > 1 && judul.every((x) => JUDUL_LAIN.has(x))) return { fatal: 'Berkas punya beberapa kolom. Beri judul "pertanyaan" pada kolom pertanyaannya.' };
+    list = baris.map((x, k) => ({ no: k + 1, text: rapikan(x) }));
+    if (!list.some((x) => x.text)) return { fatal: 'Belum ada pertanyaan.' };
   }
   const rows = [];
   const galat = [];
