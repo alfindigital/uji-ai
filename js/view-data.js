@@ -62,7 +62,7 @@ export function viewData(s) {
     section('Pemakaian ruang',
       h('p', {}, `Teks panjang: ${angka(huruf)} dari ${angka(BATAS.huruf)} huruf.`),
       huruf >= BATAS.huruf * 0.8 ? peringatan('Hampir penuh. Unduh cadangan, lalu hapus putaran, uji, atau hasil beku lama.') : null,
-      h('ul', {}, pemakaian(s).map(([label, n, max]) => h('li', { class: n >= max * 0.9 ? 'problem' : null }, `${label}: ${angka(n)} dari ${angka(max)}${n >= max * 0.9 ? ' (hampir penuh)' : ''}`)))),
+      h('ul', {}, pemakaian(s).map(([label, n, max]) => h('li', {}, `${label}: ${angka(n)} dari ${angka(max)}`, n >= max * 0.9 ? h('strong', {}, n >= max ? ' (penuh)' : ' (hampir penuh)') : null)))),
     section('Tampilan', field('Tema', pilih('tema', t, 'tema', [['', 'Ikut perangkat'], ['terang', 'Terang'], ['gelap', 'Gelap']], (v) => tema.set(v)))),
     section('Data contoh',
       app.contoh ? actions(button('Keluar dari contoh', () => aksi(async () => { await tutupContoh(); location.hash = '#/'; }), '', { id: 'keluar-contoh2' }))

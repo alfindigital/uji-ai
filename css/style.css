@@ -74,7 +74,7 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; min-hei
 .centang { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; cursor: pointer; }
 .centang > span { min-width: 0; }
 .radios { margin: 8px 0; }
-.baris-isian { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 10px; align-items: end; }
+.baris-isian { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 10px; align-items: end; }
 .satu-baris { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .satu-baris .field { flex: 1 1 200px; margin: 0; }
 fieldset { border: 0; border-top: 1px solid var(--line); margin: 12px 0; padding: 4px 0; min-width: 0; }
@@ -137,6 +137,7 @@ table { border-collapse: collapse; width: 100%; }
 .tablewrap th, .tablewrap td { border-bottom: 1px solid var(--line); padding: 6px 6px; text-align: left; font-size: 0.95rem; vertical-align: top; }
 .tablewrap th[scope="row"] { font-weight: 600; }
 .tablewrap .angka { text-align: right; }
+.tablewrap td.angka { white-space: nowrap; }
 @media (max-width: 559px) {
   .tablewrap--tumpuk thead { position: absolute; left: -999px; }
   .tablewrap--tumpuk table, .tablewrap--tumpuk caption, .tablewrap--tumpuk tbody, .tablewrap--tumpuk tr, .tablewrap--tumpuk th, .tablewrap--tumpuk td { display: block; }
