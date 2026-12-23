@@ -2,7 +2,7 @@
 import { csv } from './teks.js';
 import { tulisIsian, dolar } from './uang.js';
 import { tulisFakta } from './fakta.js';
-import { ringkasAlur, STATUS_KARYA, TAHAP, NILAI, hitungBanding, kesimpulan, bandingPutaran, ringkasTopik, bandingPeriode, tulisP } from './hitung.js';
+import { ringkasAlur, STATUS_KARYA, TAHAP, NILAI, hitungBanding, kesimpulan, bandingPutaran, ringkasTopik, bandingPeriode, tulisP, caraNilai } from './hitung.js';
 import { jawabanPutaran } from './repo.js';
 
 // Uang untuk kolom CSV: rupiah dengan sampai 6 angka desimal, tanpa titik ribuan. Kosong = tidak ada.
@@ -76,7 +76,7 @@ export function csvHasilBanding(data) {
   const peta = new Map(data.res.map((r) => [`${r.task}|${r.side}`, r]));
   const out = [['uji', test.name], ['alat A', test.a], ['alat B', test.b], ['periode', test.period],
     ['kesimpulan', k.teks], ['pasangan', h.pasangan], ['benar A', h.benarA], ['benar B', h.benarB], ['hanya A benar', h.hanyaA.length], ['hanya B benar', h.hanyaB.length], ['dua-duanya benar', h.dua], ['dua-duanya salah', h.nol],
-    ['p uji tanda dua sisi', tulisP(h.uji.p)], ['dilewatkan A', h.lewatA.join(' ')], ['dilewatkan B', h.lewatB.join(' ')], ['cara menilai', h.terbuka ? (h.buta ? 'sebagian dinilai terbuka' : 'dinilai terbuka') : 'buta'], [],
+    ['p uji tanda dua sisi', tulisP(h.uji.p)], ['dilewatkan A', h.lewatA.join(' ')], ['dilewatkan B', h.lewatB.join(' ')], ['cara menilai', caraNilai(h)], ['tugas kembar', h.kembar], [],
     ['nomor', 'tugas', 'jawaban harapan', `penilaian ${test.a}`, `penilaian ${test.b}`, `biaya ${test.a}`, `biaya ${test.b}`, `detik ${test.a}`, `detik ${test.b}`]];
   for (const t of [...data.tasks].sort((a, b) => a.no - b.no)) {
     const a = peta.get(`${t.id}|A`);

@@ -2,7 +2,7 @@
 import { h, button, link, hint, note, peringatan, actions, judul, section, field, teks, pilih, halaman, panjang, table, unduh, dialog, tanggalIsian } from './ui.js';
 import { app, aksi, draf, formulir, tanyaHapus, hooks, pergi } from './ctx.js';
 import { tugasUji, hasilUji } from './repo.js';
-import { hitungBanding, kesimpulan, tulisP, tulisDurasi, sebutNama, bandingPeriode } from './hitung.js';
+import { hitungBanding, kesimpulan, caraNilai, tulisP, tulisDurasi, sebutNama, bandingPeriode } from './hitung.js';
 import { rupiah, tulisIsian } from './uang.js';
 import { csvAlat, csvHasilBanding, csvAntarPeriode } from './ekspor.js';
 import { bagianTempel, pilihCsv, pratinjauCsv, contohCsv } from './view-impor.js';
@@ -13,18 +13,17 @@ import { BATAS, M } from './skema.js';
 
 const tampilan = {};
 const tidakAda = () => [judul('Tidak ditemukan'), link('Ke Banding', '#/banding', 'btn--primary')];
-const maks = (n) => ({ maxlength: String(n) });
 const ke = (id) => link('Ke uji ini', `#/banding/uji/${id}`, 'btn--small');
 const dataUji = (s, test) => ({ test, tasks: tugasUji(s, test.id), res: hasilUji(s, test.id) });
 const nomor = (list) => list.map((n) => `T${n}`).join(', ');
 
 function isianUji(d, ulang) {
   return [
-    field('Nama uji', teks('uj-nama', d, 'name', maks(M.nama))),
-    field('Pekerjaan yang diuji', teks('uj-kerja', d, 'job', maks(M.uraian))),
-    field('Nama alat A, termasuk versi', teks('uj-a', d, 'a', maks(M.nama))),
-    field('Nama alat B, termasuk versi', teks('uj-b', d, 'b', maks(M.nama)), 'Alat boleh bukan AI, misalnya perangkat lunak biasa.'),
-    field('Periode (boleh kosong)', teks('uj-periode', d, 'period', maks(M.periode))),
+    field('Nama uji', teks('uj-nama', d, 'name')),
+    field('Pekerjaan yang diuji', teks('uj-kerja', d, 'job')),
+    field('Nama alat A, termasuk versi', teks('uj-a', d, 'a')),
+    field('Nama alat B, termasuk versi', teks('uj-b', d, 'b'), 'Alat boleh bukan AI, misalnya perangkat lunak biasa.'),
+    field('Periode (boleh kosong)', teks('uj-periode', d, 'period')),
     field('Tanggal', tanggalIsian('uj-hari', d, 'day')),
   ];
 }
@@ -221,7 +220,7 @@ export function isiHasil(data, awalan) {
   const beda = tasks.filter((x) => bedaNo.has(x.no));
   const bi = r.biaya;
   const du = r.durasi;
-  const cara = r.terbuka ? (r.buta ? 'sebagian dinilai terbuka' : 'dinilai terbuka') : r.buta ? 'dinilai buta' : 'belum ada penilaian';
+  const cara = caraNilai(r);
   return [
     h('p', { class: `kesimpulan kesimpulan--${k.kode}` }, k.teks),
     hint(`Cara menilai: ${cara}.${r.diubah ? ` ${r.diubah} penilaian diubah sesudah hasil dibuka.` : ''} Ini hanya tentang tugas-tugas ini, bukan tentang alatnya secara umum.`),
@@ -231,6 +230,7 @@ export function isiHasil(data, awalan) {
       ['Dua-duanya benar', String(r.dua)], ['Dua-duanya salah', String(r.nol)]], ['', 'angka']),
     r.lewatA.length ? peringatan(`Dilewatkan ${t.a}: ${nomor(r.lewatA)}.`) : null,
     r.lewatB.length ? peringatan(`Dilewatkan ${t.b}: ${nomor(r.lewatB)}.`) : null,
+    r.kembar ? peringatan(`${r.kembar} tugas teksnya sama persis dengan tugas lain. Ulangan tidak dianggap bukti tambahan: kesimpulan "lebih sering benar" hanya keluar kalau tetap berlaku tanpa ulangannya.`) : null,
     r.lewatA.length || r.lewatB.length ? hint('Tugas yang dilewatkan tidak ikut pasangan. Kalau yang dilewatkan tugas sulit, alat itu terlihat lebih bagus daripada aslinya.') : null,
     r.kosongDua.length ? hint(`Belum dijawab keduanya: ${nomor(r.kosongDua)}.`) : null,
     r.belumNilai.length ? peringatan(`Belum dinilai: ${nomor(r.belumNilai)}.`) : null,
@@ -273,7 +273,7 @@ export function viewHasil(s, [id]) {
       hint('Membekukan menyimpan salinan lengkap yang tidak berubah lagi, untuk dibandingkan dengan periode berikutnya.'),
       actions(button('Bekukan hasil ini', () => formulir({ judul: 'Bekukan hasil', kunci: `beku:${id}`, rec: null, label: 'Bekukan',
         awal: () => ({ name: `${t.name} ${t.period}`.trim().slice(0, M.nama), day: app.repo.hariIni() }),
-        bangun: (d) => [field('Nama', teks('bk-nama', d, 'name', maks(M.nama))), field('Tanggal', tanggalIsian('bk-hari', d, 'day'))],
+        bangun: (d) => [field('Nama', teks('bk-nama', d, 'name')), field('Tanggal', tanggalIsian('bk-hari', d, 'day'))],
         simpan: async (d) => { await app.repo.bekukan({ id: d.id, test: id, name: d.name, day: d.day }); location.hash = `#/banding/beku/${d.id}`; },
       }), 'btn--primary', { id: 'bekukan' }), tombolHasil(data)))];
 }

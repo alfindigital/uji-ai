@@ -101,10 +101,13 @@ export function hitungBanding(tasks, res) {
   const urut = [...tasks].sort((a, b) => a.no - b.no);
   const out = {
     tugas: urut.length, pasangan: 0, benarA: 0, benarB: 0, hanyaA: [], hanyaB: [], dua: 0, nol: 0,
-    lewatA: [], lewatB: [], kosongDua: [], belumNilai: [], dijawabDua: 0, terbuka: 0, buta: 0, diubah: 0,
+    lewatA: [], lewatB: [], kosongDua: [], belumNilai: [], dijawabDua: 0, kembar: 0, terbuka: 0, buta: 0, diubah: 0,
     biaya: { n: 0, a: 0n, b: 0n, benarA: 0, benarB: 0, nPasangan: 0, aPasangan: 0n, bPasangan: 0n },
     durasi: { n: 0, a: [], b: [] },
   };
+  // tugas yang teksnya sama persis bukan bukti tambahan: uji tanda juga dihitung tanpa ulangannya
+  const sudah = new Set();
+  const unik = [0, 0];
   for (const t of urut) {
     const a = peta.get(`${t.id}|A`);
     const b = peta.get(`${t.id}|B`);
@@ -133,6 +136,12 @@ export function hitungBanding(tasks, res) {
       else if (va) out.hanyaA.push(t.no);
       else if (vb) out.hanyaB.push(t.no);
       else out.nol += 1;
+      const k = kunci(t.text);
+      if (sudah.has(k)) out.kembar += 1;
+      else {
+        sudah.add(k);
+        if (va !== vb) unik[va ? 0 : 1] += 1;
+      }
     }
     // kosong bukan nol: hanya tugas yang punya angkanya di kedua alat
     if (a && b && a.cost !== '' && b.cost !== '') {
@@ -159,6 +168,11 @@ export function hitungBanding(tasks, res) {
   out.durasi.medianA = median(out.durasi.a);
   out.durasi.medianB = median(out.durasi.b);
   out.uji = ujiTanda(out.hanyaA.length, out.hanyaB.length);
+  // "cukup" hanya kalau tetap cukup sesudah tugas kembar dibuang
+  if (out.kembar && out.uji.cukup) {
+    const u = ujiTanda(unik[0], unik[1]);
+    out.uji.cukup = u.cukup && unik[0] > unik[1] === out.hanyaA.length > out.hanyaB.length;
+  }
   return out;
 }
 
@@ -173,6 +187,8 @@ export function kesimpulan(h, namaA, namaB) {
   }
   return { kode: 'belum', teks: `Belum cukup bukti untuk bilang salah satunya lebih akurat. ${beda ? `Tugas yang hasilnya berbeda: ${beda}.` : 'Tidak ada tugas yang hasilnya berbeda.'}` };
 }
+
+export const caraNilai = (h) => (h.terbuka ? (h.buta ? 'sebagian dinilai terbuka atau sesudah hasil dibuka' : 'dinilai terbuka') : h.buta ? 'dinilai buta' : 'belum ada penilaian');
 
 // Per alat antarperiode, hanya untuk tugas yang teksnya tidak berubah.
 export function bandingPeriode(lama, baru) {

@@ -6,10 +6,9 @@ import { ringkasKarya, ringkasAlur, STATUS_KARYA, TAHAP } from './hitung.js';
 import { tulisHari } from './tanggal.js';
 import { namaBerkas } from './teks.js';
 import { csvBiaya, csvAlur } from './ekspor.js';
-import { BATAS, M } from './skema.js';
+import { BATAS } from './skema.js';
 
 const tampilan = {};
-const nama = (max = M.nama) => ({ maxlength: String(max) });
 const dari = (s, store, job) => [...s[store].values()].filter((x) => x.job === job);
 const tarifTeks = (r) => (r.tarif === null ? 'belum ada karya diterima' : rupiah(r.tarif));
 export const hargaTeks = (x) => {
@@ -28,9 +27,9 @@ function formPekerjaan(rec, jenisAwal = 'karya') {
     bangun: (d, ulang) => [
       rec ? hint(`Jenis: ${rec.kind === 'karya' ? 'karya' : 'otomasi'} (tidak bisa diganti).`)
         : radio('jk', d, 'kind', [['karya', 'Karya: gambar, video, atau teks untuk satu pesanan'], ['otomasi', 'Otomasi: alur berulang, dihitung per transaksi selesai']], ulang),
-      field('Nama pekerjaan', teks('jb-nama', d, 'name', nama())),
+      field('Nama pekerjaan', teks('jb-nama', d, 'name')),
       d.kind === 'karya' ? field('Harga jual pesanan, rupiah (boleh kosong)', teks('jb-harga', d, 'price', { inputmode: 'decimal' })) : null,
-      field('Catatan (boleh kosong)', teks('jb-catatan', d, 'note', nama(M.catatan))),
+      field('Catatan (boleh kosong)', teks('jb-catatan', d, 'note')),
     ],
     simpan: async (d) => { await app.repo.simpanPekerjaan(d); if (!rec) location.hash = `#/biaya/job/${d.id}`; },
   });
@@ -44,7 +43,7 @@ function formSumber(rec) {
       const mata = d.cur === 'USD' ? 'dolar' : 'rupiah';
       const label = { panggil: `Harga per panggilan (${mata})`, token: `Harga token masuk per 1 juta (${mata})`, kredit: `Harga satu paket (${mata})`, langganan: `Harga langganan per bulan (${mata})` }[d.type];
       return [
-        field('Nama (misalnya alat dan paketnya)', teks('sb-nama', d, 'name', nama())),
+        field('Nama (misalnya alat dan paketnya)', teks('sb-nama', d, 'name')),
         field('Cara ditagih', pilih('sb-jenis', d, 'type', Object.entries(JENIS_SUMBER), ulang)),
         field('Mata uang', pilih('sb-mata', d, 'cur', [['IDR', 'Rupiah'], ['USD', 'Dolar AS']], ulang)),
         field(label, teks('sb-a', d, 'a', { inputmode: 'decimal' })),
@@ -98,7 +97,7 @@ function formBiaya(job, rec, work = '') {
         field('Tahap', pilih('ct-tahap', d, 'stage', Object.entries(TAHAP))),
         bagianPakai(s, d, rec, ulang, ''),
         field('Tanggal', tanggalIsian('ct-hari', d, 'day')),
-        field('Catatan (boleh kosong)', teks('ct-catatan', d, 'note', nama(M.catatan))),
+        field('Catatan (boleh kosong)', teks('ct-catatan', d, 'note')),
       ],
       simpan: (d) => app.repo.simpanBiaya(d),
     });
@@ -114,7 +113,7 @@ function formAlur(job, rec) {
     bangun: (d, ulang) => {
       const bulatIsian = (id, label, k) => field(label, teks(id, d, k, { inputmode: 'numeric' }));
       return [
-        field('Nama alur', teks('al-nama', d, 'name', nama())),
+        field('Nama alur', teks('al-nama', d, 'name')),
         h('div', { class: 'baris-isian' }, field('Periode dari', tanggalIsian('al-dari', d, 'from')), field('Sampai', tanggalIsian('al-sampai', d, 'to'))),
         bulatIsian('al-selesai', 'Transaksi selesai', 'done'),
         bulatIsian('al-pertama', 'Jalan (run) pertama', 'first'),
@@ -183,7 +182,7 @@ function halamanKarya(s, job) {
     d.name = '';
     d.id = idBaru();
   }, 'Karya ditambahkan.');
-  const inputKarya = teks('karya-nama', d, 'name', nama());
+  const inputKarya = teks('karya-nama', d, 'name');
   inputKarya.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); tambahKarya(); } });
   return [
     h('div', { class: 'ringkas' },
@@ -205,7 +204,7 @@ function halamanKarya(s, job) {
         sel.addEventListener('change', () => aksi(() => app.repo.simpanKarya({ ...w, status: sel.value }), 'Status disimpan.'));
         return h('li', {}, h('span', { class: 'utama' }, w.name), h('span', { class: 'ket' }, `biaya ${rupiah(perKarya.get(w.id) || 0n)}`), sel,
           actions(button('Catat biaya', () => formBiaya(job, null, w.id), 'btn--small', { id: `cw-${w.id}`, 'aria-label': `Catat biaya untuk ${w.name}` }),
-            button('Ganti nama', () => formulir({ judul: 'Ganti nama karya', kunci: `work:${w.id}`, rec: w, awal: () => ({ name: w.name, job: job.id, status: w.status }), bangun: (x) => field('Nama', teks('wk-nama', x, 'name', nama())), simpan: (x) => app.repo.simpanKarya(x) }), 'btn--small', { id: `wn-${w.id}` }),
+            button('Ganti nama', () => formulir({ judul: 'Ganti nama karya', kunci: `work:${w.id}`, rec: w, awal: () => ({ name: w.name, job: job.id, status: w.status }), bangun: (x) => field('Nama', teks('wk-nama', x, 'name')), simpan: (x) => app.repo.simpanKarya(x) }), 'btn--small', { id: `wn-${w.id}` }),
             button('Hapus', () => tanyaHapus('Hapus karya?', `${w.name}. Catatan biayanya TIDAK ikut hilang, pindah ke biaya umum.`, () => app.repo.hapusKarya(w.id, w.v)), 'btn--small btn--danger', { id: `wh-${w.id}` })));
       })), hooks.render) : h('p', {}, 'Belum ada karya. Satu karya = satu hasil yang bisa diterima atau ditolak pemesan.')),
     section('Catatan percobaan',

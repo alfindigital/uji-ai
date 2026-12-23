@@ -213,6 +213,8 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
     return { ...x, qtext: q ? q.text : a.qtext, no: q ? q.no : a.no, answer: teks, verdict: '', note: '', v: a.v + 1 };
   };
 
+  // nomor yang masih tersimpan di putaran lama tidak dipakai lagi
+  const nomorBerikut = (s) => { let n = 0; for (const x of s.q.values()) n = Math.max(n, x.no); for (const a of s.ans.values()) n = Math.max(n, a.no); return n + 1; };
   const soalUrut = (s) => [...s.q.values()].sort((a, b) => a.no - b.no);
 
   const api = {
@@ -326,10 +328,12 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
     simpanTanya: (f) => tulis((w, s) => {
       penuh(s, 'q', s.q.has(f.id), BATAS.soal, 'Daftar pertanyaan');
       return simpan(w, s, 'q', f, (lama) => {
-        const no = String(f.no ?? '').trim() ? bulat(f.no, 'Nomor', 1, 99999) : Math.max(0, ...[...s.q.values()].map((q) => q.no)) + 1;
-        if ([...s.q.values()].some((q) => q.id !== f.id && q.no === no)) tolak(`Nomor ${no} sudah dipakai.`);
+        const isi = String(f.no ?? '').trim();
+        const no = isi ? bulat(f.no, 'Nomor', 1, 99999) : lama ? lama.no : nomorBerikut(s);
+        if ([...s.q.values()].some((q) => q.id !== f.id && q.no === no) || [...s.ans.values()].some((a) => a.q !== f.id && a.no === no)) tolak(`Nomor ${no} sudah dipakai (mungkin masih tersimpan di putaran lama).`);
+        if (lama && lama.no !== no && [...s.ans.values()].some((a) => a.q === f.id)) tolak(`Nomor P${lama.no} sudah masuk putaran uji, jadi tidak bisa diganti. Jawaban yang ditempel memakai nomor itu.`);
         if (f.rule && !s.rule.has(f.rule)) tolak('Aturan yang dipilih sudah tidak ada. Pilih lagi.');
-        return { id: f.id, v: 0, no: lama && !String(f.no ?? '').trim() ? lama.no : no, text: isian(f.text, M.soal, 'Pertanyaan'), rule: f.rule || '' };
+        return { id: f.id, v: 0, no, text: isian(f.text, M.soal, 'Pertanyaan'), rule: f.rule || '' };
       });
     }),
     // Satu pertanyaan per baris. kunciKirim mencegah dua kali masuk karena tombol ditekan dua kali.
@@ -338,7 +342,7 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       if (!list.length) tolak('Belum ada pertanyaan. Tulis satu per baris.');
       if (s.q.size + list.length > BATAS.soal) tolak(`Jadi lebih dari ${BATAS.soal} pertanyaan. Sisa tempat: ${BATAS.soal - s.q.size}.`);
       if (rule && !s.rule.has(rule)) tolak('Aturan yang dipilih sudah tidak ada. Pilih lagi.');
-      let no = Math.max(0, ...[...s.q.values()].map((q) => q.no));
+      let no = nomorBerikut(s) - 1;
       const rows = list.map((t) => { if (t.length > M.soal) tolak(`Ada pertanyaan lebih dari ${M.soal} huruf.`); no += 1; return { id: newId(), v: 1, no, text: t, rule }; });
       await w.banyak('q', rows);
       return { hasil: rows.length };
@@ -369,6 +373,8 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       ambil(s, 'round', round, 'Putaran');
       const rows = soalUrut(s).filter((q) => !s.ans.has(`${round}|${q.id}`)).map((q) => barisBaru(s, round, q));
       if (!rows.length) return { hasil: 0, tetap: true };
+      const ada = [...s.ans.values()].filter((a) => a.round === round).length;
+      if (ada + rows.length > BATAS.soal) tolak(`Putaran ini jadi lebih dari ${BATAS.soal} pertanyaan. Buat putaran baru.`);
       await w.banyak('ans', rows);
       return { hasil: rows.length };
     }),
@@ -434,8 +440,8 @@ export function createRepo({ db, now = Date.now, newId = idBaru, onChange = () =
       for (const mentah of list) {
         let text = rapikan(mentah);
         if (!text) continue;
-        if (samar) { const x = samarkan(text); text = x.teks; hasil.email += x.email; hasil.telepon += x.telepon; }
         if (text.length > M.pelanggan) tolak(`Ada pertanyaan lebih dari ${M.pelanggan} huruf: "${text.slice(0, 40)}...". Ringkas dulu.`);
+        if (samar) { const x = samarkan(text); text = x.teks; hasil.email += x.email; hasil.telepon += x.telepon; }
         rows.push({ id: newId(), v: 1, text, topic: '' });
       }
       if (!rows.length) tolak('Tidak ada pertanyaan yang bisa dimasukkan.');

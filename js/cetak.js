@@ -1,6 +1,6 @@
 // Laporan cetak dan teks siap salin. Teks panjang dicetak utuh.
 import { h, cetak } from './ui.js';
-import { ringkasPutaran, hitungBanding, kesimpulan, tulisP, tulisDurasi, NILAI } from './hitung.js';
+import { ringkasPutaran, hitungBanding, kesimpulan, caraNilai, tulisP, tulisDurasi, NILAI } from './hitung.js';
 import { rupiah } from './uang.js';
 import { tulisHari } from './tanggal.js';
 
@@ -49,7 +49,7 @@ export function cetakBanding(data) {
     h('h1', {}, `Banding dua alat: ${t.name}`),
     h('p', {}, `${t.a} dan ${t.b}. ${t.job ? `Pekerjaan: ${t.job}. ` : ''}${t.period ? `Periode: ${t.period}. ` : ''}Tanggal ${tulisHari(t.day)}.`),
     h('p', { class: 'c-tegas' }, k.teks),
-    h('p', {}, `Cara menilai: ${r.terbuka ? (r.buta ? 'sebagian dinilai terbuka' : 'dinilai terbuka') : 'dinilai buta'}.${r.diubah ? ` ${r.diubah} penilaian diubah sesudah hasil dibuka.` : ''} Hanya berlaku untuk tugas-tugas ini.`),
+    h('p', {}, `Cara menilai: ${caraNilai(r)}.${r.kembar ? ` ${r.kembar} tugas teksnya sama persis dengan tugas lain.` : ''}${r.diubah ? ` ${r.diubah} penilaian diubah sesudah hasil dibuka.` : ''} Hanya berlaku untuk tugas-tugas ini.`),
     tabel(['Ketepatan', 'Jumlah'], [['Pasangan tugas', String(r.pasangan)], [`Benar, ${t.a}`, String(r.benarA)], [`Benar, ${t.b}`, String(r.benarB)],
       [`Hanya ${t.a} benar`, String(r.hanyaA.length)], [`Hanya ${t.b} benar`, String(r.hanyaB.length)], ['Dua-duanya benar', String(r.dua)], ['Dua-duanya salah', String(r.nol)], ['p uji tanda dua sisi', tulisP(r.uji.p)]], 1),
     h('p', {}, `Dilewatkan ${t.a}: ${no(r.lewatA)}. Dilewatkan ${t.b}: ${no(r.lewatB)}.`),

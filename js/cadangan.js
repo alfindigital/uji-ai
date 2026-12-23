@@ -18,7 +18,8 @@ async function* baris(blob) {
   const pembaca = blob.stream().pipeThrough(new TextDecoderStream()).getReader();
   let sisa = [];
   for (;;) {
-    const { value, done } = await pembaca.read();
+    // berkas bisa hilang atau berubah saat dibaca (dipindah, unduhan belum selesai)
+    const { value, done } = await pembaca.read().catch(() => tolak('Berkas tidak bisa dibaca sampai selesai. Pastikan unduhannya sudah selesai, lalu pilih lagi.'));
     if (done) break;
     let mulai = 0;
     for (let i = value.indexOf('\n'); i >= 0; i = value.indexOf('\n', mulai)) {

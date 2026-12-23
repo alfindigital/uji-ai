@@ -204,7 +204,7 @@ function cekAngka(fakta, semuaFakta, kal) {
   const c = pakai[0];
   if (ragu) return hasil('baca', ragu.k);
   if (sama(c.x)) return hasil('cocok', c.k);
-  if (c.x.lemah || c.x.dim !== fakta.dim || c.x.jamBiasa) return hasil('baca', c.k);
+  if (c.x.lemah || c.x.dim !== fakta.dim) return hasil('baca', c.k);
   return hasil('beda', c.k, `beda: jawaban ${c.x.tulis}, aturan ${tulisFakta(fakta)}`);
 }
 
