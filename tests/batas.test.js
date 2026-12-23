@@ -130,10 +130,12 @@ test('di batas: 50.000 jawaban dan 20.000 biaya tetap bisa dicadangkan, dibaca, 
 });
 
 test('jawaban 20.000 huruf diperiksa cepat', () => {
-  const { facts } = bacaFakta('7 hari\nRp25.000\n2 jam');
-  for (const isi of ['1 hari ', 'tidak ada 12.500 rupiah ', 'jam 9 sampai 17. ', 'a', '1.', '1 - 1 - ', 'dua ratus ']) {
+  const facts = ['7 hari', 'Rp25.000', '2 jam', 'jam 09.00-17.00', 'wajib: nota'].map(bacaFakta);
+  assert.ok(facts.every((f) => f.t));
+  for (const isi of ['1 hari ', 'tidak ada 12.500 rupiah ', 'jam 9 sampai 17. ', 'a', '1', '1.', '1,', '1 - 1 - ', 'dua ratus ']) {
     const t = Date.now();
-    periksaJawaban(facts, isi.repeat(Math.ceil(20000 / isi.length)).slice(0, 20000));
+    const h = periksaJawaban(facts, isi.repeat(Math.ceil(20000 / isi.length)).slice(0, 20000));
+    assert.equal(h.rinci.length, facts.length);
     assert.ok(Date.now() - t < 1500, `${isi}: ${Date.now() - t} ms`);
   }
 });

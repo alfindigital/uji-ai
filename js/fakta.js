@@ -28,6 +28,8 @@ function angkaKata(s) {
 export function siapkan(teks) {
   let s = String(teks).normalize('NFKC').toLocaleLowerCase('id').replace(/[\u2012-\u2015\u2212]/g, '-');
   s = s.replace(/[*_`~]+/g, ' ').replace(/\b(rp|pkl|pk|hr|bln|thn)\.\s*/g, '$1 ');
+  // "ready.3-5 hari": titik yang menempel ke kata bukan bagian angka
+  s = s.replace(/([a-z])([.,])(?=\d)/g, '$1$2 ');
   s = angkaKata(s);
   // "7 (tujuh) hari" sesudah diubah menjadi "7 (7) hari"
   s = s.replace(/(\d+)\s*\(\s*\1\s*(ribu|juta)?\s*\)\s*/g, (m, n, x) => `${n} ${x ? `${x} ` : ''}`);
@@ -41,6 +43,8 @@ export function pecahKalimat(teks) {
 // ---------- angka bersatuan ----------
 // Nilai disimpan seperseribu. dim: hari, hk (hari kerja), bulan, menit, jk (jam kerja), rp, persen, jam (pukul), x (satuan sendiri).
 const NUM = '\\d+(?:[.,]\\d+)*';
+// hanya mulai di awal angka: tanpa ini rentetan "1.1.1..." panjang diperiksa dari tiap digit (lambat sekali)
+const AWAL = '(?<!\\d)(?<!\\d[.,])';
 const SATUAN = {
   'hari kerja': ['hk', 1], 'jam kerja': ['jk', 1], hari: ['hari', 1], hr: ['hari', 1], minggu: ['hari', 7], pekan: ['hari', 7],
   bulan: ['bulan', 1], bln: ['bulan', 1], tahun: ['bulan', 12], thn: ['bulan', 12], jam: ['menit', 60], menit: ['menit', 1], mnt: ['menit', 1],
@@ -70,7 +74,7 @@ export function cariAngka(kalimat, satuanLain = []) {
   let s = kalimat;
   const out = [];
   // Rentang "3-5 hari", "3 sampai 5 hari": keduanya diberi satuan yang sama.
-  s = s.replace(new RegExp(`(${NUM})\\s*(-|sampai|s/d|sd|hingga|atau|dan|ke)\\s*(${NUM})\\s*(${U}|persen|%|${M})(?![a-z])`, 'g'), '$1 $4 $2 $3 $4');
+  s = s.replace(new RegExp(`${AWAL}(${NUM})\\s*(-|sampai|s/d|sd|hingga|atau|dan|ke)\\s*(${NUM})\\s*(${U}|persen|%|${M})(?![a-z])`, 'g'), '$1 $4 $2 $3 $4');
   const ambil = (re, f) => {
     s = s.replace(re, (...m) => {
       const posisi = m[m.length - 2];
@@ -81,7 +85,7 @@ export function cariAngka(kalimat, satuanLain = []) {
     });
   };
   // N x 24 jam = N hari
-  ambil(new RegExp(`(${NUM})\\s*[x×]\\s*24\\s*jam(?![a-z])`, 'g'), (m) => ({ dim: 'hari', n: Math.round(nilai(m[1]).n * 1000), tulis: `${m[1]}x24 jam` }));
+  ambil(new RegExp(`${AWAL}(${NUM})\\s*[x×]\\s*24\\s*jam(?![a-z])`, 'g'), (m) => ({ dim: 'hari', n: Math.round(nilai(m[1]).n * 1000), tulis: `${m[1]}x24 jam` }));
   // pukul: "09.00", "jam 9 pagi", "jam 9 sampai 5 sore"
   const jamItem = (h, mn, kapan, tulis) => {
     const t = waktuSah(sesuaiWaktu(Number(h), kapan), Number(mn || 0));

@@ -348,3 +348,12 @@ test('lewat tengah malam: hari ini ikut jam; id berurutan menurut waktu', () => 
   const ids = Array.from({ length: 50 }, idBaru);
   assert.deepEqual([...ids].sort(), ids);
 });
+
+test('lama dalam jam: angka lain ditandai beda, angka sama cocok', async () => {
+  const { bacaFakta, periksaJawaban } = await import('../js/fakta.js');
+  const facts = [bacaFakta('2 jam')];
+  assert.equal(periksaJawaban(facts, 'Dibalas dalam 3 jam.').hasil, 'beda');
+  assert.equal(periksaJawaban(facts, 'Dibalas dalam 2 jam.').hasil, 'cocok');
+  // titik menempel ke kata: kedua ujung rentang tetap terbaca, jadi tidak disebut cocok
+  assert.equal(periksaJawaban([bacaFakta('5 hari')], 'Ready.3-5 hari').hasil, 'banyak');
+});
